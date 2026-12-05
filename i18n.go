@@ -22,7 +22,7 @@ func pickLang(w http.ResponseWriter, r *http.Request) string {
 			Path:     "/",
 			MaxAge:   int((365 * 24 * time.Hour).Seconds()),
 			HttpOnly: true,
-			Secure:   isHTTPS(r),
+			Secure:   true, // browsers also accept Secure cookies on http://localhost
 			SameSite: http.SameSiteLaxMode,
 		})
 		return q

@@ -87,18 +87,20 @@ func (s *sessionSigner) read(r *http.Request) (sessionUser, bool) {
 	return s.decode(c.Value)
 }
 
-func (s *sessionSigner) write(w http.ResponseWriter, r *http.Request, u sessionUser) {
+// Session cookies are always Secure (the site runs behind HTTPS; browsers
+// also accept Secure cookies on http://localhost), HttpOnly and SameSite=Lax.
+func (s *sessionSigner) write(w http.ResponseWriter, u sessionUser) {
 	u.Expires = time.Now().Add(sessionTTL).Unix()
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: s.encode(u), Path: "/",
-		MaxAge: int(sessionTTL.Seconds()), HttpOnly: true, Secure: isHTTPS(r), SameSite: http.SameSiteLaxMode,
+		MaxAge: int(sessionTTL.Seconds()), HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func clearSession(w http.ResponseWriter, r *http.Request) {
+func clearSession(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Name: sessionCookie, Value: "", Path: "/", MaxAge: -1,
-		HttpOnly: true, Secure: isHTTPS(r), SameSite: http.SameSiteLaxMode,
+		HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode,
 	})
 }
 
@@ -120,10 +122,11 @@ func (s *server) loginURL(r *http.Request, path string) string {
 		s.cfg.Auth.URL, s.cfg.Auth.Path, url.QueryEscape(s.appURL(r)+path))
 }
 
-// requireLogin protects a page when SSO is configured. It also finishes the
-// login: the proxy sends the browser back with ?code=, which is exchanged
-// server-to-server for the user's identity.
-func (s *server) requireLogin(next http.HandlerFunc) http.HandlerFunc {
+// requireLogin protects the page at path when SSO is configured. It also
+// finishes the login: the proxy sends the browser back with ?code=, which is
+// exchanged server-to-server for the user's identity. path is a fixed route
+// from server.go, never taken from the request (no open redirect).
+func (s *server) requireLogin(path string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.cfg.Auth.Enabled() {
 			next(w, r)
@@ -136,12 +139,12 @@ func (s *server) requireLogin(next http.HandlerFunc) http.HandlerFunc {
 				http.Error(w, "login failed", http.StatusUnauthorized)
 				return
 			}
-			s.sessions.write(w, r, u)
-			http.Redirect(w, r, r.URL.Path, http.StatusFound) // drop ?code=
+			s.sessions.write(w, u)
+			http.Redirect(w, r, path, http.StatusFound) // drop ?code=
 			return
 		}
 		if _, ok := s.sessions.read(r); !ok {
-			http.Redirect(w, r, s.loginURL(r, r.URL.Path), http.StatusFound)
+			http.Redirect(w, r, s.loginURL(r, path), http.StatusFound)
 			return
 		}
 		next(w, r)
@@ -193,7 +196,7 @@ func (s *server) handleLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleLogout(w http.ResponseWriter, r *http.Request) {
-	clearSession(w, r)
+	clearSession(w)
 	if !s.cfg.Auth.Enabled() {
 		http.Redirect(w, r, "/", http.StatusFound)
 		return

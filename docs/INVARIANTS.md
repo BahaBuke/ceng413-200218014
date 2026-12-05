@@ -39,6 +39,7 @@ probes, lost data, or duplicate side effects after a deploy.
 - Fonts, scripts, styles and images are served from `web/static/` (CSP `'self'` only).
 - Shutdown grace period stays 20 s; image stays `golang:1.26-alpine` → `alpine:3.21`, `USER 65532`.
 - Coverage stays ≥ 80% (`pipeline.sh test`).
+- Cookies are always `Secure`, `HttpOnly`, `SameSite=Lax`; redirects go only to fixed paths, never to a value taken from the request (gosec G124 / G710).
 
 ## Project — must not
 

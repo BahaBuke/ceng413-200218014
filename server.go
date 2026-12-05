@@ -73,7 +73,7 @@ func newServer(cfg Config) (http.Handler, error) {
 	app.HandleFunc("POST /chat", s.sameOrigin(s.handleChatAPI))
 	app.HandleFunc("GET /mail", s.handleMailPage)
 	app.HandleFunc("POST /mail", s.sameOrigin(s.handleMailSend))
-	app.HandleFunc("GET /app", s.requireLogin(s.handleApp))
+	app.HandleFunc("GET /app", s.requireLogin("/app", s.handleApp))
 	app.HandleFunc("GET /login", s.handleLogin)
 	app.HandleFunc("GET /logout", s.handleLogout)
 	app.HandleFunc("/", s.handleNotFound)
