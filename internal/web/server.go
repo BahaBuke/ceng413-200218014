@@ -187,7 +187,7 @@ func (s *Server) failErr(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, errReadOnly):
 		s.fail(w, r, http.StatusConflict, err.Error())
 	default:
-		log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
+		log.Printf("request failed: %v", err)
 		s.fail(w, r, http.StatusInternalServerError, "Something went wrong. Please try again.")
 	}
 }
