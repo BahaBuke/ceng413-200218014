@@ -1,0 +1,41 @@
+{{define "content"}}
+{{with .Data}}
+<div class="page-head">
+  <h1>Projects</h1>
+  <p class="muted">Track requirements, sprints and tests in one place.</p>
+</div>
+<div class="grid-2">
+  <section class="panel">
+    <h2>Active projects</h2>
+    {{if .Active}}
+    <ul class="cards">
+      {{range .Active}}
+      <li class="card"><a href="/projects/{{.ID}}"><strong>{{.Name}}</strong></a>{{with .Description}}<p class="muted">{{.}}</p>{{end}}</li>
+      {{end}}
+    </ul>
+    {{else}}<p class="empty">No projects yet. Create the first one.</p>{{end}}
+    {{if .Archived}}
+      {{if .ShowAll}}
+      <h2>Archived projects</h2>
+      <ul class="cards">
+        {{range .Archived}}<li class="card card-muted"><a href="/projects/{{.ID}}">{{.Name}}</a> <span class="badge badge-muted">archived</span></li>{{end}}
+      </ul>
+      <p><a href="/">Hide archived projects</a></p>
+      {{else}}
+      <p><a href="/?archived=1">Show {{plural (len .Archived) "archived project" "archived projects"}}</a></p>
+      {{end}}
+    {{end}}
+  </section>
+  <section class="panel">
+    <h2>New project</h2>
+    <form method="post" action="/projects" class="form">
+      <label for="p-name">Name</label>
+      <input id="p-name" name="name" required maxlength="120">
+      <label for="p-desc">Description</label>
+      <textarea id="p-desc" name="description" rows="3" maxlength="4000"></textarea>
+      <button class="btn" type="submit">Create project</button>
+    </form>
+  </section>
+</div>
+{{end}}
+{{end}}

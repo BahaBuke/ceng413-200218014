@@ -5,18 +5,37 @@
 > `ssot` = the code path that is the source of truth (not a doc essay).
 > Summaries may use the product language; ids, headers and status values stay English.
 
+The FR numbering follows the five blocks of the term project briefing. The official FR text was
+not available when this was written; check it against the course list and adjust the rows.
+
 | id | status | summary | path | depends_on | conflicts_with | ssot |
 |----|--------|---------|------|------------|----------------|------|
-| probes | shipped | `/healthz`, `/readyz` her zaman 200, auth'tan önce | `server.go` | — | — | `server.go` `newServer` |
-| landing | shipped | Ana sayfa: hero (PCB SVG), sahte canlı konsol, bölüm tanıtımı | `/` | i18n, theme | — | `web/templates/home.html`, `web/static/js/console.js` |
-| i18n | shipped | Varsayılan Türkçe, `?lang=en` / `lang` çerezi ile İngilizce | all pages | — | — | `i18n.go` |
-| theme | shipped | Lacivert/kızıl tema, özgün mühür, siyah şerit, ≤1200px ikincil menü gizli, kendi fontlarımız | all pages | — | CDN fonts | `web/static/css/site.css`, `web/templates/layout.html` |
-| chat | shipped | AI sohbeti `VK_LLM_*` ile; yoksa "AI not configured"; IP başına 10/dk | `/chat` | AI gateway | — | `chat.go` |
-| mail | shipped | İletişim formu `VK_MAIL_*` + `CONTACT_TO` ile; yoksa devre dışı; 3/10dk | `/mail` | mail gateway | — | `mail.go` |
-| control-panel | shipped | Bağlı bileşenler (env var varlığı), değerler asla gösterilmez | `/app` | — | — | `components.go` |
-| sso | shipped | `VK_AUTH_URL`+`VK_AUTH_PATH` varsa platform giriş proxy'si, imzalı çerez oturumu; yoksa atlanır | `/login`, `/logout`, `/app` | login proxy | in-app OAuth | `auth.go` |
-| shutdown | shipped | SIGTERM'de 20 sn düzgün kapanış | process | — | — | `main.go` |
-| pipeline | shipped | Yerel ve CI kalite kapısı: lint, test (≥%80), sast, secrets, deps, docker | `pipeline.sh`, `.github/workflows/ci.yml` | — | — | `pipeline.sh` |
+| FR-01 | shipped | Proje oluşturma | `POST /projects` | — | — | `internal/web/handlers.go` |
+| FR-02 | shipped | Proje düzenleme | `POST /projects/{id}` | FR-01 | — | `internal/web/handlers.go` |
+| FR-03 | shipped | Proje arşivleme / geri açma; arşiv salt okunur | `POST /projects/{id}/archive` | FR-01 | — | `internal/web/handlers.go` `writableProject` |
+| FR-04 | shipped | Epic oluşturma/düzenleme, öncelik (Low–Critical), önceliğe göre sıralı | `/projects/{id}#epics`, `/epics/{id}` | FR-01 | — | `internal/trace/model.go` `Priority` |
+| FR-05 | shipped | Epic altında gereksinim + kabul kriterleri | `POST /projects/{id}/requirements` | FR-04 | — | `internal/web/handlers.go` |
+| FR-06 | shipped | Gereksinim düzenleme (epic değiştirme dahil) | `POST /requirements/{id}` | FR-05 | — | `internal/web/handlers.go` |
+| FR-07 | shipped | Gereksinim filtreleme: epic, sprint, durum, metin | `GET /projects/{id}/requirements` | FR-05 | — | `internal/web/views.go` `Filter` |
+| FR-08 | shipped | Gereksinime bağlı testleri ve son sonuçlarını görme | `GET /requirements/{id}` | FR-09 | — | `internal/web/views.go` `TestsFor` |
+| FR-09 | shipped | Test senaryosu oluşturma, gereksinimlere bağlama | `POST /projects/{id}/tests` | FR-05 | — | `internal/store/store.go` |
+| FR-10 | shipped | Sıralı test adımları: ekle, düzenle, yukarı/aşağı taşı, sil | `/tests/{id}#steps`, `/steps/{id}` | FR-09 | — | `internal/store/*/` `MoveStep`, `DeleteStep` |
+| FR-11 | shipped | Test senaryosu düzenleme | `POST /tests/{id}` | FR-09 | — | `internal/web/handlers.go` |
+| FR-12 | shipped | Test–gereksinim bağlantılarını değiştirme | `POST /tests/{id}/links` | FR-09 | — | `SetTestCaseLinks` |
+| FR-13 | shipped | Test senaryosu kopyalama (adımlar + bağlantılar, geçmiş hariç) | `POST /tests/{id}/copy` | FR-10 | — | `CopyTestCase` |
+| FR-14 | shipped | Sprint oluşturma/düzenleme (ad, hedef, tarihler) | `/projects/{id}/sprints`, `/sprints/{id}` | FR-01 | — | `internal/web/handlers.go` `readSprint` |
+| FR-15 | shipped | Sprinte gereksinim ekleme (başka sprintten taşıma dahil) | `POST /sprints/{id}/requirements` | FR-14 | — | `changeScope` |
+| FR-16 | shipped | Sprintten gereksinim çıkarma | `POST /sprints/{id}/requirements/{rid}/remove` | FR-15 | — | `changeScope` |
+| FR-17 | shipped | Sprint durumları: planned → active → closed (yeniden açma); kapalı sprintin kapsamı donuk | `POST /sprints/{id}/state` | FR-14 | — | `internal/trace/model.go` `CanMoveTo` |
+| FR-18 | shipped | Test çalıştırma başlatma (sprint ve çalıştıran kişi ile); adımların anlık kopyası | `POST /tests/{id}/runs` | FR-10 | — | `StartRun` |
+| FR-19 | shipped | Adım sonucu: passed / failed / not run, gerçek sonuç, kanıt linki | `POST /runs/{id}/steps/{pos}` | FR-18 | — | `SetStepOutcome` |
+| FR-20 | shipped | Türetilen test sonucu (adım başarısız → test başarısız; hepsi geçti → geçti) | everywhere | FR-19 | — | `internal/trace/status.go` `RunStatus` |
+| FR-21 | shipped | Türetilen gereksinim durumu: verified / failed / waiting for tests | everywhere | FR-20 | — | `internal/trace/status.go` `RequirementStatusOf` |
+| FR-22 | shipped | Canlı durum: sonuç girilince gereksinim ve sprint ilerlemesi hemen değişir | `/requirements/{id}`, `/sprints/{id}` | FR-21 | — | `internal/trace/status.go` `Evaluate` |
+| FR-23 | shipped | Sprint panosu (3 sütun), 5 sn'de bir kendini yeniler | `GET /sprints/{id}` | FR-22 | — | `internal/web/templates/sprint.html`, `static/js/live.js` |
+| FR-24 | shipped | Geçmiş: proje ve test bazında tüm çalıştırmalar, en yeni önce | `/projects/{id}/history`, `/tests/{id}` | FR-18 | — | `ListRuns` |
+| probes | shipped | `/healthz` her zaman 200; `/readyz` veritabanına ping atar | `/healthz`, `/readyz` | — | — | `internal/web/server.go` |
+| pipeline | shipped | Kalite kapısı: lint, test (≥%80, Postgres dahil), sast, secrets, deps, docker | `pipeline.sh`, `.github/workflows/ci.yml` | — | — | `pipeline.sh` |
 
 ## Status values
 

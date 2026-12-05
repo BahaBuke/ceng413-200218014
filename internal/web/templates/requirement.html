@@ -1,0 +1,73 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+{{$ro := .Project.Archived}}
+<div class="page-head">
+  <p class="muted"><a href="/projects/{{.Project.ID}}/requirements">Requirements</a> · <a href="/epics/{{.Req.EpicID}}">{{(.Epic .Req.EpicID).Title}}</a></p>
+  <h1><span class="code">{{reqCode .Req.ID}}</span> {{.Req.Title}} {{template "reqBadge" (.ReqStatus .Req.ID)}}</h1>
+  {{with .Req.Description}}<p>{{.}}</p>{{end}}
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Acceptance criteria</h2>
+    {{if .Req.AcceptanceCriteria}}
+    <ul class="checklist">{{range lines .Req.AcceptanceCriteria}}{{if .}}<li>{{.}}</li>{{end}}{{end}}</ul>
+    {{else}}<p class="empty">No acceptance criteria yet.</p>{{end}}
+  </section>
+  <section class="panel">
+    <h2>Sprint</h2>
+    <p>{{if .Req.SprintID}}In <a href="/sprints/{{.Req.SprintID}}">{{(.Sprint .Req.SprintID).Name}}</a> {{template "sprintState" (.Sprint .Req.SprintID).State}}{{else}}Not in a sprint.{{end}}</p>
+    {{if not $ro}}
+    <form method="post" action="/requirements/{{.Req.ID}}/sprint" class="inline">
+      <label for="r-sprint" class="sr-only">Sprint</label>
+      <select id="r-sprint" name="sprint">
+        <option value="0">No sprint</option>
+        {{range .Sprints}}{{if ne .State "closed"}}<option value="{{.ID}}"{{if eq .ID $v.Req.SprintID}} selected{{end}}>{{.Name}} ({{.State}})</option>{{end}}{{end}}
+      </select>
+      <button class="btn btn-ghost" type="submit">Move</button>
+    </form>
+    {{end}}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Linked tests</h2>
+  {{$tests := .TestsFor .Req.ID}}
+  {{if $tests}}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Test case</th><th>Latest result</th><th>Last run</th></tr></thead>
+    <tbody>
+    {{range $tests}}
+    <tr>
+      <td>{{testCode .ID}}</td>
+      <td><a href="/tests/{{.ID}}">{{.Title}}</a></td>
+      <td>{{template "testBadge" ($v.TestStatus .ID)}}</td>
+      <td>{{with $v.LastRun .ID}}<a href="/runs/{{.ID}}">{{when .StartedAt}}</a>{{else}}<span class="muted">never</span>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No tests are linked yet, so this requirement is waiting for tests.</p>{{end}}
+  {{if not $ro}}<p><a class="btn btn-ghost" href="/projects/{{.Project.ID}}/tests#new">Write a test case</a></p>{{end}}
+</section>
+
+{{if not $ro}}
+<section class="panel">
+  <h2>Edit requirement</h2>
+  <form method="post" action="/requirements/{{.Req.ID}}" class="form">
+    <label for="r-epic">Epic</label>
+    <select id="r-epic" name="epic">{{range .Epics}}<option value="{{.ID}}"{{if eq .ID $v.Req.EpicID}} selected{{end}}>{{.Title}}</option>{{end}}</select>
+    <label for="r-title">Title</label>
+    <input id="r-title" name="title" required maxlength="200" value="{{.Req.Title}}">
+    <label for="r-desc">Description</label>
+    <textarea id="r-desc" name="description" rows="3" maxlength="4000">{{.Req.Description}}</textarea>
+    <label for="r-ac">Acceptance criteria <span class="muted">(one per line)</span></label>
+    <textarea id="r-ac" name="acceptance" rows="4" maxlength="4000">{{.Req.AcceptanceCriteria}}</textarea>
+    <button class="btn" type="submit">Save requirement</button>
+  </form>
+  <p class="muted">Last updated {{when .Req.UpdatedAt}}.</p>
+</section>
+{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,44 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+<div class="page-head">
+  <h1>Test cases</h1>
+  <p class="muted">Each test case has ordered steps and is linked to the requirements it verifies.</p>
+</div>
+<section class="panel">
+  {{if .Tests}}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Test case</th><th>Requirements</th><th>Latest result</th></tr></thead>
+    <tbody>
+    {{range .Tests}}
+    <tr>
+      <td>{{testCode .ID}}</td>
+      <td><a href="/tests/{{.ID}}">{{.Title}}</a></td>
+      <td>{{range $i, $rid := .RequirementIDs}}{{if $i}}, {{end}}<a href="/requirements/{{$rid}}" title="{{($v.Req $rid).Title}}">{{reqCode $rid}}</a>{{else}}<span class="muted">none</span>{{end}}</td>
+      <td>{{template "testBadge" ($v.TestStatus .ID)}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No test cases yet.</p>{{end}}
+</section>
+
+{{if not .Project.Archived}}
+<section class="panel" id="new">
+  <h2>New test case</h2>
+  <form method="post" action="/projects/{{.Project.ID}}/tests" class="form">
+    <label for="t-title">Title</label>
+    <input id="t-title" name="title" required maxlength="200">
+    <label for="t-desc">Description / preconditions</label>
+    <textarea id="t-desc" name="description" rows="2" maxlength="4000"></textarea>
+    <fieldset class="checks">
+      <legend>Verifies requirements</legend>
+      {{range .Reqs}}<label><input type="checkbox" name="req" value="{{.ID}}"> {{reqCode .ID}} {{.Title}}</label>{{else}}<p class="muted">No requirements yet.</p>{{end}}
+    </fieldset>
+    <button class="btn" type="submit">Create test case</button>
+  </form>
+  <p class="muted">Add the steps on the next page.</p>
+</section>
+{{end}}
+{{end}}
+{{end}}

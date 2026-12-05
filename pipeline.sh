@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Local quality pipeline: the same stages CI runs (.github/workflows/ci.yml).
-# Every stage runs; the gate FAILS at the end if any stage failed.
-# Usage: ./pipeline.sh            (all stages)
-#        ./pipeline.sh lint test  (only some stages)
-#
-# Tools: Go 1.24+ for lint/test. sast and deps install gosec / govulncheck with
-# "go install" on first use (needs internet). secrets and docker need only bash/grep.
 
 set -u
 cd "$(dirname "$0")" || exit 1
@@ -50,15 +43,14 @@ stage_lint() {
 }
 
 stage_test() {
-  go test -count=1 -race -coverprofile=coverage.out ./... || return 1
+  [ -n "${TEST_DATABASE_URL:-}" ] || echo "note: TEST_DATABASE_URL is not set, PostgreSQL tests are skipped"
+  go test -count=1 -race -p 1 -coverpkg=./... -coverprofile=coverage.out ./... || return 1
   local total
   total="$(go tool cover -func=coverage.out | awk '/^total:/ {sub("%","",$3); print $3}')"
   echo "coverage: ${total}% (gate: 80%)"
   awk -v t="$total" 'BEGIN { exit (t >= 80) ? 0 : 1 }'
 }
 
-# Dev tools are not pinned on purpose (same choice as the Week 8 lab):
-# scanners must know the newest rules and vulnerability data. See docs/DECISIONS.md.
 stage_sast() {
   need_tool gosec github.com/securego/gosec/v2/cmd/gosec@latest || return 1
   gosec -quiet -exclude-dir=.vibehub ./...
@@ -70,7 +62,6 @@ stage_deps() {
 }
 
 stage_secrets() {
-  # Look for typical key and token shapes in tracked files (or all files before the first commit).
   local files pattern
   if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [ -n "$(git ls-files)" ]; then
     files="$(git ls-files)"
@@ -79,7 +70,7 @@ stage_secrets() {
   fi
   pattern='(AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|vhaat_[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,})'
   local found
-  found="$(printf '%s\n' "$files" | grep -v -E '^(\./)?(\.vibehub/|pipeline\.sh$|web/static/fonts/)' |
+  found="$(printf '%s\n' "$files" | grep -v -E '^(\./)?(\.vibehub/|pipeline\.sh$|internal/web/static/fonts/)' |
     while IFS= read -r f; do [ -f "$f" ] && grep -I -n -E "$pattern" "$f" /dev/null; done)"
   if [ -n "$found" ]; then
     echo "possible secrets (file:line only, values hidden):"
@@ -93,8 +84,6 @@ stage_secrets() {
 }
 
 stage_docker() {
-  # Pinned base images (no :latest, no missing tag), a non-root USER, a HEALTHCHECK,
-  # and nothing copied from the reference samples.
   local ok=0
   if grep -Eiq '^FROM +[^ ]+:latest|^FROM +[^: ]+( |$)' Dockerfile; then
     echo "Dockerfile: base image is not pinned to a version tag"; ok=1

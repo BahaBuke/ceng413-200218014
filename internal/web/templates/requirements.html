@@ -1,0 +1,74 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+<div class="page-head">
+  <h1>Requirements</h1>
+  <p class="muted">Functional requirements under each epic, with acceptance criteria and the tests that verify them.</p>
+</div>
+
+<form method="get" class="filters" aria-label="Filter requirements">
+  <label>Epic
+    <select name="epic">
+      <option value="">All epics</option>
+      {{range .Epics}}<option value="{{.ID}}"{{if eq .ID $v.Filter.Epic}} selected{{end}}>{{.Title}}</option>{{end}}
+    </select>
+  </label>
+  <label>Sprint
+    <select name="sprint">
+      <option value="">Any sprint</option>
+      <option value="none"{{if eq $v.Filter.Sprint "none"}} selected{{end}}>Not in a sprint</option>
+      {{range .Sprints}}<option value="{{.ID}}"{{if eq (printf "%d" .ID) $v.Filter.Sprint}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select>
+  </label>
+  <label>Status
+    <select name="status">
+      <option value="">Any status</option>
+      {{range reqStatuses}}<option value="{{.}}"{{if eq (printf "%s" .) $v.Filter.Status}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </label>
+  <label>Text <input type="search" name="q" value="{{.Filter.Query}}" maxlength="200" placeholder="Search…"></label>
+  <button class="btn" type="submit">Filter</button>
+  {{if .Filter.Active}}<a href="/projects/{{.Project.ID}}/requirements">Clear</a>{{end}}
+</form>
+
+<section class="panel">
+  <p class="muted">{{plural (len .Results) "requirement" "requirements"}}{{if .Filter.Active}} match the filter{{end}}.</p>
+  {{if .Results}}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Requirement</th><th>Epic</th><th>Sprint</th><th>Tests</th><th>Status</th></tr></thead>
+    <tbody>
+    {{range .Results}}
+    <tr>
+      <td>{{reqCode .ID}}</td>
+      <td><a href="/requirements/{{.ID}}">{{.Title}}</a></td>
+      <td>{{($v.Epic .EpicID).Title}}</td>
+      <td>{{if .SprintID}}<a href="/sprints/{{.SprintID}}">{{($v.Sprint .SprintID).Name}}</a>{{else}}<span class="muted">–</span>{{end}}</td>
+      <td>{{len ($v.TestsFor .ID)}}</td>
+      <td>{{template "reqBadge" ($v.ReqStatus .ID)}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
+</section>
+
+{{if not .Project.Archived}}
+<section class="panel">
+  <h2>New requirement</h2>
+  {{if .Epics}}
+  <form method="post" action="/projects/{{.Project.ID}}/requirements" class="form">
+    <label for="r-epic">Epic</label>
+    <select id="r-epic" name="epic" required>{{range .Epics}}<option value="{{.ID}}"{{if eq .ID $v.Filter.Epic}} selected{{end}}>{{.Title}}</option>{{end}}</select>
+    <label for="r-title">Title</label>
+    <input id="r-title" name="title" required maxlength="200">
+    <label for="r-desc">Description</label>
+    <textarea id="r-desc" name="description" rows="3" maxlength="4000"></textarea>
+    <label for="r-ac">Acceptance criteria <span class="muted">(one per line)</span></label>
+    <textarea id="r-ac" name="acceptance" rows="3" maxlength="4000"></textarea>
+    <button class="btn" type="submit">Create requirement</button>
+  </form>
+  {{else}}<p class="empty">Add an epic on the <a href="/projects/{{.Project.ID}}#epics">Overview</a> tab first.</p>{{end}}
+</section>
+{{end}}
+{{end}}
+{{end}}

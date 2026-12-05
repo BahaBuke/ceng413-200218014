@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · TraceBoard</title>
+<link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/"><img src="/static/img/logo.svg" width="28" height="28" alt=""><span>TraceBoard</span></a>
+    {{with .Project}}
+    <span class="crumb">/</span>
+    <a class="crumb-project" href="/projects/{{.ID}}">{{.Name}}</a>
+    {{if .Archived}}<span class="badge badge-muted">archived</span>{{end}}
+    {{end}}
+  </div>
+  {{with .Project}}
+  <nav class="tabs wrap" aria-label="Project">
+    <a href="/projects/{{.ID}}"{{if eq $.Tab "overview"}} aria-current="page"{{end}}>Overview</a>
+    <a href="/projects/{{.ID}}/requirements"{{if eq $.Tab "requirements"}} aria-current="page"{{end}}>Requirements</a>
+    <a href="/projects/{{.ID}}/tests"{{if eq $.Tab "tests"}} aria-current="page"{{end}}>Test cases</a>
+    <a href="/projects/{{.ID}}/sprints"{{if eq $.Tab "sprints"}} aria-current="page"{{end}}>Sprints</a>
+    <a href="/projects/{{.ID}}/history"{{if eq $.Tab "history"}} aria-current="page"{{end}}>History</a>
+  </nav>
+  {{end}}
+</header>
+{{if .DemoMode}}<p class="demo-banner">Demo mode: no database is linked, so data is kept in memory and lost on restart.</p>{{end}}
+{{with .Project}}{{if .Archived}}<p class="readonly-banner wrap">This project is archived. It is read-only until it is unarchived on the Overview tab.</p>{{end}}{{end}}
+<main id="main" class="wrap">
+{{template "content" .}}
+</main>
+<footer class="footer wrap">TraceBoard · CENG413 term project · requirements → tests → results</footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+<div class="page-head">
+  <p class="muted"><a href="/projects/{{.Project.ID}}#epics">Epics</a></p>
+  <h1>{{.Epic.Title}} {{template "prio" .Epic.Priority}}</h1>
+  {{with .Epic.Description}}<p class="muted">{{.}}</p>{{end}}
+</div>
+{{$reqs := .ReqsOfEpic .Epic.ID}}
+<section class="panel">
+  <h2>Requirements in this epic</h2>
+  {{template "progress" (.Progress $reqs)}}
+  {{if $reqs}}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Requirement</th><th>Status</th></tr></thead>
+    <tbody>
+    {{range $reqs}}<tr><td>{{reqCode .ID}}</td><td><a href="/requirements/{{.ID}}">{{.Title}}</a></td><td>{{template "reqBadge" ($v.ReqStatus .ID)}}</td></tr>{{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No requirements yet. <a href="/projects/{{.Project.ID}}/requirements">Write one</a>.</p>{{end}}
+</section>
+{{if not .Project.Archived}}
+<section class="panel">
+  <h2>Edit epic</h2>
+  <form method="post" action="/epics/{{.Epic.ID}}" class="form">
+    <label for="e-title">Title</label>
+    <input id="e-title" name="title" required maxlength="200" value="{{.Epic.Title}}">
+    <label for="e-prio">Priority</label>
+    <select id="e-prio" name="priority">{{template "priorityOptions" .Epic.Priority}}</select>
+    <label for="e-desc">Description</label>
+    <textarea id="e-desc" name="description" rows="3" maxlength="4000">{{.Epic.Description}}</textarea>
+    <button class="btn" type="submit">Save epic</button>
+  </form>
+</section>
+{{end}}
+{{end}}
+{{end}}

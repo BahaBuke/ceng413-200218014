@@ -1,0 +1,29 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+<div class="page-head">
+  <h1>History</h1>
+  <p class="muted">Every test run in this project, newest first. Each run keeps the steps as they were when it ran.</p>
+</div>
+<section class="panel">
+  {{if .Runs}}
+  <table class="table">
+    <thead><tr><th>Run</th><th>Started</th><th>Test case</th><th>Requirements</th><th>Sprint</th><th>By</th><th>Result</th></tr></thead>
+    <tbody>
+    {{range .Runs}}
+    <tr>
+      <td><a href="/runs/{{.ID}}">#{{.ID}}</a></td>
+      <td>{{when .StartedAt}}</td>
+      <td><a href="/tests/{{.TestCaseID}}">{{testCode .TestCaseID}} {{($v.Test .TestCaseID).Title}}</a></td>
+      <td>{{range $i, $rid := ($v.Test .TestCaseID).RequirementIDs}}{{if $i}}, {{end}}{{reqCode $rid}}{{end}}</td>
+      <td>{{if .SprintID}}{{($v.Sprint .SprintID).Name}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td>{{if .ExecutedBy}}{{.ExecutedBy}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td>{{template "testBadge" (runStatus .Steps)}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No tests have been run yet.</p>{{end}}
+</section>
+{{end}}
+{{end}}

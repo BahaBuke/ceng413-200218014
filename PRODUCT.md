@@ -6,30 +6,33 @@
 
 ## What this is
 
-Okan Üniversitesi Bilgisayar Mühendisliği için **resmî olmayan** bir öğrenci vitrin sitesi
-(CENG413 dönem projesi). Görünüm teması "Faculty PCB showcase": lacivert ve kızıl renkler,
-baskı devre (PCB) görseli ve sahte bir canlı konsol. Site, dönem boyunca öğrenilenleri
-(Docker, Kubernetes, CI/CD) VibeHub üzerinde çalışan bir uygulama olarak gösterir.
+**TraceBoard**: gereksinimleri, sprintleri ve testleri tek yerde takip eden bir web uygulaması
+(CENG413 dönem projesi). Yönetici proje ve epic'leri açar, iş analisti fonksiyonel
+gereksinimleri ve kabul kriterlerini yazar, QA analisti gereksinimlere bağlı test senaryolarını
+yazıp çalıştırır. Test sonucu girildiği anda gereksinimin ve sprintin durumu güncellenir.
+
+İzlenebilirlik: epic → gereksinim → test senaryosu → adım → sonuç.
 
 ## Who it is for
 
-- CENG413 dersinin hocası ve asistanları (değerlendirme)
-- Bölüm öğrencileri ve siteyi ziyaret eden herkes
+- Yönetici / PM: proje, epic (öncelikli), sprint ve sprint kapsamı
+- İş analisti: fonksiyonel gereksinimler ve kabul kriterleri
+- QA analisti: test senaryoları, adımlar, test çalıştırma ve sonuç (gerekirse kanıt linki)
 
 ## Rules (agreed with the vibe-coder)
 
-- **Dil:** Varsayılan Türkçe; İngilizce isteğe bağlı (`?lang=en` veya `lang` çerezi).
-- **Resmî değil:** Altbilgide her zaman "Unofficial student demo. Not affiliated with Okan University." yazar. Üniversitenin resmî logosu kullanılmaz; başlıktaki mühür özgün bir SVG'dir (daire içinde üç sütun).
-- **Görünüm:** Lacivert başlık, altında siyah fakülte şeridi; 1200px ve altında ikincil menü gizlenir. Kahraman alanında özgün PCB görseli, ana sayfada kayan satırlı sahte konsol.
-- **Fontlar:** Red Hat Display ve Red Hat Text sitenin kendisinden sunulur; CDN yok.
-- **Sohbet (`/chat`):** `VK_LLM_*` varsa çalışır; yoksa "AI not configured" gösterir, uygulama çökmez.
-- **İletişim (`/mail`):** `VK_MAIL_*` ve alıcı (`CONTACT_TO`) varsa çalışır; yoksa form devre dışı görünür.
-- **Kontrol paneli (`/app`):** `DATABASE_URL`, `REDIS_URL`, `RUSTFS_*` değişkenlerinin yalnızca var olup olmadığını gösterir; değerleri asla göstermez.
-- **Giriş (`/login`, `/logout`):** Yalnızca `VK_AUTH_URL` ve `VK_AUTH_PATH` ayarlıysa SSO; yoksa giriş atlanır, böylece ilk deploy çalışır.
-- **Platform:** `/healthz` ve `/readyz` 200 döner ve auth'tan önce kaydedilir. Tüm ayarlar ortam değişkeninden gelir, kaynakta veya Dockerfile'da sır yok. Durumsuz (stateless); SIGTERM'de 20 saniyelik düzgün kapanış.
+- **Durum kuralları (hocanın tablosu):** Bir adım başarısızsa test başarısız; bütün adımlar geçtiyse test geçti. Bir gereksinimin bütün testleri geçtiyse "verified", herhangi biri başarısızsa "failed", henüz çalışmamış test varsa (ya da hiç test yoksa) "waiting for tests".
+- **En son çalıştırma geçerli:** Bir testin durumu, o testin en son çalıştırmasından hesaplanır.
+- **Canlı durum:** QA bir sonuç girdiğinde gereksinim ve sprint panosu hemen değişir; pano 5 saniyede bir kendini yeniler.
+- **Geçmiş:** Her çalıştırma, adımların o anki halini saklar; sonradan adım değişse de geçmiş bozulmaz.
+- **Arşiv:** Arşivlenen proje listeden gizlenir ve salt okunur olur; geri açılabilir.
+- **Kapalı sprint:** Kapalı sprintin kapsamı değişmez; sprint tekrar açılabilir.
+- **Arayüz dili:** İngilizce.
+- **Teknik:** Uygulama durumsuz, veriler VibeHub'daki PostgreSQL'de. `DATABASE_URL` yoksa bellek içi demo modunda çalışır (veri kaybolur).
 - **Onay:** Commit, push, build ve deploy her seferinde vibe-coder'ın onayıyla yapılır.
 
 ## Out of scope (for now)
 
-- Kullanıcı kaydı, veritabanında veri saklama, dosya yükleme
-- Üniversite hakkında resmî bilgi (kadro, tarih, ücret, kayıt) vermek
+- Giriş ve proje bazlı roller (isteğe bağlı özellik, zorunlu kısım bitince)
+- Dosya olarak kanıt yükleme (şimdilik kanıt bir link)
+- AI özellikleri (isteğe bağlı; kendi API anahtarıyla)

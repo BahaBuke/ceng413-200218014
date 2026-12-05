@@ -1,0 +1,110 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+{{$ro := .Project.Archived}}
+{{$sp := .Sprint}}
+{{$closed := eq .Sprint.State "closed"}}
+<div class="page-head">
+  <p class="muted"><a href="/projects/{{.Project.ID}}/sprints">Sprints</a></p>
+  <h1>{{.Sprint.Name}} {{template "sprintState" .Sprint.State}}</h1>
+  <p class="muted">{{date .Sprint.StartDate}} → {{date .Sprint.EndDate}}{{with .Sprint.Goal}} · {{.}}{{end}}</p>
+</div>
+
+<section class="panel" id="board" data-live="/sprints/{{.Sprint.ID}}" aria-live="polite">
+  <div class="board-head">
+    <h2>Sprint board</h2>
+    <span class="muted live-note">Live · updates every 5 seconds</span>
+  </div>
+  {{template "progress" .Progress}}
+  <div class="board">
+    {{range reqStatuses}}
+    {{$col := $v.ReqsInSprintWith $sp.ID .}}
+    <div class="column column-{{.}}">
+      <h3>{{.Label}} <span class="count">{{len $col}}</span></h3>
+      {{range $col}}
+      <a class="ticket" href="/requirements/{{.ID}}">
+        <span class="code">{{reqCode .ID}}</span>
+        <span class="ticket-title">{{.Title}}</span>
+        <span class="muted">{{($v.Epic .EpicID).Title}} · {{plural (len ($v.TestsFor .ID)) "test" "tests"}}</span>
+      </a>
+      {{else}}<p class="empty">–</p>{{end}}
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<section class="panel" id="scope">
+  <h2>Scope</h2>
+  {{if .Scope}}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Requirement</th><th>Epic</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {{range .Scope}}
+    <tr>
+      <td>{{reqCode .ID}}</td>
+      <td><a href="/requirements/{{.ID}}">{{.Title}}</a></td>
+      <td>{{($v.Epic .EpicID).Title}}</td>
+      <td>{{template "reqBadge" ($v.ReqStatus .ID)}}</td>
+      <td>{{if and (not $ro) (not $closed)}}<form method="post" action="/sprints/{{$sp.ID}}/requirements/{{.ID}}/remove"><button class="btn btn-ghost btn-small" type="submit">Remove</button></form>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No requirements in this sprint yet.</p>{{end}}
+  {{if and (not $ro) (not $closed)}}
+  {{$others := .ReqsNotInSprint .Sprint.ID}}
+  {{if $others}}
+  <form method="post" action="/sprints/{{.Sprint.ID}}/requirements" class="form form-row">
+    <label>Add requirement
+      <select name="requirement">
+        {{range $others}}<option value="{{.ID}}">{{reqCode .ID}} {{.Title}}{{if .SprintID}} (now in {{($v.Sprint .SprintID).Name}}){{end}}</option>{{end}}
+      </select>
+    </label>
+    <button class="btn" type="submit">Add to sprint</button>
+  </form>
+  {{end}}
+  {{else if $closed}}<p class="muted">The sprint is closed, so its scope cannot change. Reopen it to make changes.</p>{{end}}
+</section>
+
+{{if not $ro}}
+<section class="panel">
+  <h2>Sprint state</h2>
+  <div class="inline">
+  {{if eq .Sprint.State "planned"}}<form method="post" action="/sprints/{{.Sprint.ID}}/state"><input type="hidden" name="state" value="active"><button class="btn" type="submit">Start sprint</button></form>{{end}}
+  {{if eq .Sprint.State "active"}}
+    <form method="post" action="/sprints/{{.Sprint.ID}}/state"><input type="hidden" name="state" value="closed"><button class="btn" type="submit">Close sprint</button></form>
+    <form method="post" action="/sprints/{{.Sprint.ID}}/state"><input type="hidden" name="state" value="planned"><button class="btn btn-ghost" type="submit">Back to planned</button></form>
+  {{end}}
+  {{if $closed}}<form method="post" action="/sprints/{{.Sprint.ID}}/state"><input type="hidden" name="state" value="active"><button class="btn btn-ghost" type="submit">Reopen sprint</button></form>{{end}}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Edit sprint</h2>
+  <form method="post" action="/sprints/{{.Sprint.ID}}" class="form">
+    <label for="s-name">Name</label>
+    <input id="s-name" name="name" required maxlength="120" value="{{.Sprint.Name}}">
+    <label for="s-goal">Goal</label>
+    <textarea id="s-goal" name="goal" rows="2" maxlength="4000">{{.Sprint.Goal}}</textarea>
+    <div class="form-row">
+      <label>Start <input type="date" name="start" value="{{dateInput .Sprint.StartDate}}"></label>
+      <label>End <input type="date" name="end" value="{{dateInput .Sprint.EndDate}}"></label>
+    </div>
+    <button class="btn" type="submit">Save sprint</button>
+  </form>
+</section>
+{{end}}
+
+<section class="panel">
+  <h2>Test runs in this sprint</h2>
+  {{$runs := .RunsInSprint .Sprint.ID}}
+  {{if $runs}}
+  <table class="table">
+    <thead><tr><th>Run</th><th>Test case</th><th>Started</th><th>By</th><th>Result</th></tr></thead>
+    <tbody>{{range $runs}}<tr><td><a href="/runs/{{.ID}}">#{{.ID}}</a></td><td>{{testCode .TestCaseID}} {{($v.Test .TestCaseID).Title}}</td><td>{{when .StartedAt}}</td><td>{{.ExecutedBy}}</td><td>{{template "testBadge" (runStatus .Steps)}}</td></tr>{{end}}</tbody>
+  </table>
+  {{else}}<p class="empty">No test runs in this sprint yet.</p>{{end}}
+</section>
+<script src="/static/js/live.js" defer></script>
+{{end}}
+{{end}}

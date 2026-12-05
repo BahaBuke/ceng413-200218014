@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TraceBoard">
+  <rect width="64" height="64" rx="14" fill="#0b1f3a"/>
+  <rect x="10" y="14" width="12" height="36" rx="3" fill="#2a4f86"/>
+  <rect x="26" y="14" width="12" height="36" rx="3" fill="#2a4f86"/>
+  <rect x="42" y="14" width="12" height="36" rx="3" fill="#2a4f86"/>
+  <rect x="12" y="18" width="8" height="6" rx="1.5" fill="#f0b429"/>
+  <rect x="28" y="18" width="8" height="6" rx="1.5" fill="#d4213f"/>
+  <rect x="44" y="18" width="8" height="6" rx="1.5" fill="#3fb37f"/>
+  <rect x="44" y="27" width="8" height="6" rx="1.5" fill="#3fb37f"/>
+  <path d="M16 40 L32 30 L48 36" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="16" cy="40" r="3" fill="#fff"/><circle cx="32" cy="30" r="3" fill="#fff"/><circle cx="48" cy="36" r="3" fill="#fff"/>
+</svg>

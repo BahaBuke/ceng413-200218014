@@ -5,14 +5,14 @@
 
 ## Decision tree
 
-1. **UI text (both languages)** → `i18n.go` (`messages`); never hardcode copy in templates
-2. **Page markup** → `web/templates/<page>.html`; shared header/strip/footer → `web/templates/layout.html`
-3. **Styles, fonts, images, browser JS** → `web/static/` (embedded into the binary; CSP allows only same-origin files, no inline script/style)
-4. **HTTP routes, probes, middleware order** → `server.go` (`newServer`); probes stay on the outer mux
-5. **Env var names and defaults** → `config.go`, then `docs/ARCHITECTURE.md`
-6. **Dependencies** → `go.mod` + `go.sum` in the same change (currently standard library only)
-7. **Container image** → `Dockerfile` (+ `.dockerignore`) at the repo root
-8. **Tests** → `server_test.go` (package `main`, `httptest`); keep coverage ≥ 80%
+1. **Status rules, domain types, validation limits** → `internal/trace/` (pure Go, no I/O; tests in `status_test.go`)
+2. **Storage behaviour** → `internal/store/store.go` (interface), then BOTH `internal/store/memstore/` and `internal/store/pgstore/`; add the case to `internal/store/storetest/` so both stay identical
+3. **Database tables** → `internal/store/pgstore/schema.sql` (idempotent `CREATE … IF NOT EXISTS`, run at start under an advisory lock)
+4. **HTTP routes, probes, middleware** → `internal/web/server.go`; handlers → `internal/web/handlers.go`; data a page needs → `internal/web/views.go`
+5. **Page markup** → `internal/web/templates/<page>.html` (+ `layout.html`, `partials.html`); styles and browser JS → `internal/web/static/`
+6. **Process start, env, shutdown** → `main.go`
+7. **Dependencies** → `go.mod` + `go.sum` in the same change
+8. **Container image** → `Dockerfile` (+ `.dockerignore`) at the repo root
 9. **Quality gate** → `pipeline.sh` and `.github/workflows/ci.yml` (keep stages identical)
 10. **Product / business rule text** → `PRODUCT.md` (then the code that enforces it)
 
@@ -20,15 +20,15 @@
 
 | Area | Path | Notes |
 |------|------|--------|
-| App entry | `main.go` | HTTP server, timeouts, SIGTERM drain (20 s) |
-| HTTP / API routes | `server.go` | Probes before auth; security headers; same-origin check on POST |
-| Config / secrets | environment only (`config.go`) | Key names in `docs/ARCHITECTURE.md`; values live in VibeHub service settings, never in git |
-| AI chat | `chat.go`, `web/templates/chat.html`, `web/static/js/chat.js` | OpenAI-compatible `/chat/completions` |
-| Contact form | `mail.go`, `web/templates/mail.html` | Platform mail gateway |
-| Control panel | `components.go`, `web/templates/app.html` | Env presence only |
-| Sign-in | `auth.go` | Platform login proxy, HMAC-signed cookie |
-| Rate limits | `ratelimit.go` | In-memory, per replica (budget guard only) |
-| Tests | `server_test.go` | |
+| App entry | `main.go` | env, store choice, HTTP server, 20 s SIGTERM drain |
+| Domain + status rules | `internal/trace/` | 100% unit-tested |
+| Store interface | `internal/store/store.go` | |
+| PostgreSQL store | `internal/store/pgstore/` | `DATABASE_URL`; pgx pool |
+| In-memory store | `internal/store/memstore/` | tests and demo mode only |
+| Shared store tests | `internal/store/storetest/` | run against both stores |
+| HTTP / pages | `internal/web/` | probes on the outer mux, before everything |
+| Config / secrets | environment only | key names in `docs/ARCHITECTURE.md` |
+| Tests | `*_test.go` next to the code | PostgreSQL tests need `TEST_DATABASE_URL` |
 | Platform samples | `.vibehub/samples/` | Reference only — not the deployable app |
 | Agent maps | `AGENTS.md`, `PRODUCT.md`, `docs/` | Thin indexes — same change-set as code |
 
@@ -38,4 +38,5 @@
 |------------|-------------------|
 | Uploads, sessions or job state on local disk | a linked component (object storage, Redis, Postgres) |
 | Secrets or URLs as constants | environment variables / platform-mounted config |
-| Fonts or scripts from a CDN | `web/static/` |
+| Status logic inside templates or SQL | `internal/trace/status.go` |
+| SQL built from strings | constant queries with `$n` parameters |

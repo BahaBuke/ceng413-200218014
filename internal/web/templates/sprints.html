@@ -1,0 +1,44 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+<div class="page-head">
+  <h1>Sprints</h1>
+  <p class="muted">A sprint holds the requirements the team works on; the board shows their live status.</p>
+</div>
+<section class="panel">
+  {{if .Sprints}}
+  <table class="table">
+    <thead><tr><th>Sprint</th><th>State</th><th>Dates</th><th>Requirements</th><th>Verified</th></tr></thead>
+    <tbody>
+    {{range .Sprints}}
+    {{$p := $v.Progress ($v.ReqsInSprint .ID)}}
+    <tr>
+      <td><a href="/sprints/{{.ID}}">{{.Name}}</a></td>
+      <td>{{template "sprintState" .State}}</td>
+      <td>{{date .StartDate}} → {{date .EndDate}}</td>
+      <td>{{$p.Total}}</td>
+      <td>{{$p.Percent}}%{{if $p.Failed}} · <span class="text-failed">{{$p.Failed}} failed</span>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No sprints yet.</p>{{end}}
+</section>
+{{if not .Project.Archived}}
+<section class="panel">
+  <h2>New sprint</h2>
+  <form method="post" action="/projects/{{.Project.ID}}/sprints" class="form">
+    <label for="s-name">Name</label>
+    <input id="s-name" name="name" required maxlength="120" placeholder="Sprint 1">
+    <label for="s-goal">Goal</label>
+    <textarea id="s-goal" name="goal" rows="2" maxlength="4000"></textarea>
+    <div class="form-row">
+      <label>Start <input type="date" name="start"></label>
+      <label>End <input type="date" name="end"></label>
+    </div>
+    <button class="btn" type="submit">Create sprint</button>
+  </form>
+</section>
+{{end}}
+{{end}}
+{{end}}

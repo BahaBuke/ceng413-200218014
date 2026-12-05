@@ -1,0 +1,120 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+{{$ro := .Project.Archived}}
+{{$t := .Test}}
+<div class="page-head">
+  <p class="muted"><a href="/projects/{{.Project.ID}}/tests">Test cases</a></p>
+  <h1><span class="code">{{testCode .Test.ID}}</span> {{.Test.Title}} {{template "testBadge" (.TestStatus .Test.ID)}}</h1>
+  {{with .Test.Description}}<p>{{.}}</p>{{end}}
+</div>
+
+<section class="panel" id="steps">
+  <h2>Steps</h2>
+  {{if .Steps}}
+  <ol class="steps">
+    {{range $i, $s := .Steps}}
+    <li class="step">
+      <div class="step-body">
+        <p><strong>{{.Action}}</strong></p>
+        {{with .Expected}}<p class="muted">Expected: {{.}}</p>{{end}}
+      </div>
+      {{if not $ro}}
+      <div class="step-tools">
+        <form method="post" action="/steps/{{.ID}}/move"><input type="hidden" name="test" value="{{$t.ID}}"><input type="hidden" name="dir" value="up"><button class="icon" type="submit" aria-label="Move step {{.Position}} up"{{if eq $i 0}} disabled{{end}}>↑</button></form>
+        <form method="post" action="/steps/{{.ID}}/move"><input type="hidden" name="test" value="{{$t.ID}}"><input type="hidden" name="dir" value="down"><button class="icon" type="submit" aria-label="Move step {{.Position}} down"{{if eq (len $v.Steps) .Position}} disabled{{end}}>↓</button></form>
+        <form method="post" action="/steps/{{.ID}}/delete"><input type="hidden" name="test" value="{{$t.ID}}"><button class="icon icon-danger" type="submit" aria-label="Delete step {{.Position}}">✕</button></form>
+      </div>
+      <details class="step-edit">
+        <summary>Edit</summary>
+        <form method="post" action="/steps/{{.ID}}" class="form">
+          <input type="hidden" name="test" value="{{$t.ID}}">
+          <label>Action <input name="action" required maxlength="4000" value="{{.Action}}"></label>
+          <label>Expected result <input name="expected" maxlength="4000" value="{{.Expected}}"></label>
+          <button class="btn btn-ghost" type="submit">Save step</button>
+        </form>
+      </details>
+      {{end}}
+    </li>
+    {{end}}
+  </ol>
+  {{else}}<p class="empty">No steps yet. A test needs at least one step before it can run.</p>{{end}}
+  {{if not $ro}}
+  <form method="post" action="/tests/{{.Test.ID}}/steps" class="form form-row">
+    <label>Action <input name="action" required maxlength="4000" placeholder="Click “Pay”"></label>
+    <label>Expected result <input name="expected" maxlength="4000" placeholder="Payment page opens"></label>
+    <button class="btn" type="submit">Add step</button>
+  </form>
+  {{end}}
+</section>
+
+{{if not $ro}}
+<section class="panel">
+  <h2>Run this test</h2>
+  <form method="post" action="/tests/{{.Test.ID}}/runs" class="form form-row">
+    <label>Sprint
+      <select name="sprint">
+        <option value="0">No sprint</option>
+        {{range .Sprints}}{{if eq .State "active"}}<option value="{{.ID}}" selected>{{.Name}}</option>{{else if eq .State "planned"}}<option value="{{.ID}}">{{.Name}} (planned)</option>{{end}}{{end}}
+      </select>
+    </label>
+    <label>Your name <input name="executor" maxlength="120" value="{{.Executor}}" placeholder="QA analyst"></label>
+    <button class="btn" type="submit"{{if not .Steps}} disabled{{end}}>Start a run</button>
+  </form>
+</section>
+{{end}}
+
+<section class="panel" id="links">
+  <h2>Verifies requirements</h2>
+  {{if $ro}}
+  <ul>{{range .Test.RequirementIDs}}<li><a href="/requirements/{{.}}">{{reqCode .}} {{($v.Req .).Title}}</a> {{template "reqBadge" ($v.ReqStatus .)}}</li>{{else}}<li class="muted">None</li>{{end}}</ul>
+  {{else}}
+  <form method="post" action="/tests/{{.Test.ID}}/links" class="form">
+    <fieldset class="checks">
+      <legend class="sr-only">Linked requirements</legend>
+      {{range .Reqs}}<label><input type="checkbox" name="req" value="{{.ID}}"{{if $v.Links $t .ID}} checked{{end}}> {{reqCode .ID}} {{.Title}} {{template "reqBadge" ($v.ReqStatus .ID)}}</label>{{else}}<p class="muted">No requirements in this project yet.</p>{{end}}
+    </fieldset>
+    <button class="btn btn-ghost" type="submit">Save links</button>
+  </form>
+  {{end}}
+</section>
+
+<section class="panel">
+  <h2>Run history</h2>
+  {{$runs := .RunsOf .Test.ID}}
+  {{if $runs}}
+  <table class="table">
+    <thead><tr><th>Run</th><th>Started</th><th>By</th><th>Sprint</th><th>Result</th></tr></thead>
+    <tbody>
+    {{range $runs}}
+    <tr>
+      <td><a href="/runs/{{.ID}}">#{{.ID}}</a></td>
+      <td>{{when .StartedAt}}</td>
+      <td>{{if .ExecutedBy}}{{.ExecutedBy}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td>{{if .SprintID}}{{($v.Sprint .SprintID).Name}}{{else}}<span class="muted">–</span>{{end}}</td>
+      <td>{{template "testBadge" (runStatus .Steps)}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">This test has not been run yet.</p>{{end}}
+</section>
+
+{{if not $ro}}
+<section class="panel">
+  <h2>Edit test case</h2>
+  <form method="post" action="/tests/{{.Test.ID}}" class="form">
+    <label for="t-title">Title</label>
+    <input id="t-title" name="title" required maxlength="200" value="{{.Test.Title}}">
+    <label for="t-desc">Description / preconditions</label>
+    <textarea id="t-desc" name="description" rows="3" maxlength="4000">{{.Test.Description}}</textarea>
+    <button class="btn" type="submit">Save test case</button>
+  </form>
+  <form method="post" action="/tests/{{.Test.ID}}/copy" class="inline">
+    <button class="btn btn-ghost" type="submit">Copy this test case</button>
+    <span class="muted">Copies the steps and the requirement links, not the run history.</span>
+  </form>
+</section>
+{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,14 @@
+{{define "reqBadge"}}<span class="status status-{{.}}">{{.Label}}</span>{{end}}
+{{define "testBadge"}}<span class="status test-{{.}}">{{.Label}}</span>{{end}}
+{{define "prio"}}<span class="prio prio-{{.}}">{{.}}</span>{{end}}
+{{define "sprintState"}}<span class="badge state-{{.}}">{{.}}</span>{{end}}
+
+{{define "progress"}}
+<progress class="progress" value="{{.Verified}}" max="{{if .Total}}{{.Total}}{{else}}1{{end}}" aria-label="{{.Verified}} of {{.Total}} requirements verified"></progress>
+<p class="progress-text"><strong>{{.Percent}}%</strong> verified · {{.Verified}} verified · {{.Failed}} failed · {{.Waiting}} waiting · {{.Total}} total</p>
+{{end}}
+
+{{define "priorityOptions"}}
+{{$cur := .}}
+{{range priorities}}<option value="{{printf "%d" .}}"{{if eq . $cur}} selected{{end}}>{{.}}</option>{{end}}
+{{end}}

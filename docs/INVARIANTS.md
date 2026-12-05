@@ -32,23 +32,21 @@ probes, lost data, or duplicate side effects after a deploy.
 
 ## Project — must
 
-- Turkish is the default language; every UI string exists in both `tr` and `en` (`i18n.go`).
-- The footer always shows "Unofficial student demo. Not affiliated with Okan University."
-- The app starts and every page renders with **no** env vars set (AI, mail and SSO show as off).
-- `/app` shows only whether a variable is set — never its value.
-- Fonts, scripts, styles and images are served from `web/static/` (CSP `'self'` only).
-- Shutdown grace period stays 20 s; image stays `golang:1.26-alpine` → `alpine:3.21`, `USER 65532`.
-- Coverage stays ≥ 80% (`pipeline.sh test`).
-- Cookies are always `Secure`, `HttpOnly`, `SameSite=Lax`; redirects go only to fixed paths, never to a value taken from the request (gosec G124 / G710).
+- Status rules live only in `internal/trace/status.go` and match the brief's table; their tests stay at 100%.
+- `memstore` and `pgstore` behave the same: every store change gets a case in `internal/store/storetest`.
+- Schema changes are idempotent (`IF NOT EXISTS`) and safe for several replicas starting at once.
+- Archived projects and closed sprints refuse writes in the web layer.
+- Coverage stays ≥ 80% (`pipeline.sh test`, with PostgreSQL in CI).
+- Cookies are `Secure`, `HttpOnly`, `SameSite=Lax`; redirects go only to fixed paths.
 
 ## Project — must not
 
 - Commit secrets (`.env`, `.local.env`, keys, tokens) or embed them in git remotes or docs
+- Build SQL from strings; every query is a constant with `$n` parameters
 - Print tokens or the contents of `.local.env` in logs, chat or command output
 - Treat local or AI Workspace file edits as a platform deploy
 - Treat `.vibehub/samples/` as the deployable application, or `COPY` from it in the Dockerfile
-- Use the official university logo or present the site as official
 
 ## Non-goals (for now)
 
-- Storing user data; accounts; uploads
+- Login and per-project roles; evidence file uploads; AI features

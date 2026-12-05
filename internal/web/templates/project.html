@@ -1,0 +1,78 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+{{$ro := .Project.Archived}}
+<div class="page-head">
+  <h1>{{.Project.Name}}</h1>
+  {{with .Project.Description}}<p class="muted">{{.}}</p>{{end}}
+</div>
+
+<section class="stats">
+  <div class="stat"><span class="stat-n">{{len .Epics}}</span><span>epics</span></div>
+  <div class="stat"><span class="stat-n">{{len .Reqs}}</span><span>requirements</span></div>
+  <div class="stat"><span class="stat-n">{{len .Tests}}</span><span>test cases</span></div>
+  <div class="stat"><span class="stat-n">{{len .Sprints}}</span><span>sprints</span></div>
+  <div class="stat"><span class="stat-n">{{len .Runs}}</span><span>test runs</span></div>
+</section>
+
+<section class="panel">
+  <h2>Overall status</h2>
+  {{template "progress" (.Progress .Reqs)}}
+</section>
+
+<section class="panel" id="epics">
+  <h2>Epics</h2>
+  {{if .Epics}}
+  <table class="table">
+    <thead><tr><th>Epic</th><th>Priority</th><th>Requirements</th><th>Verified</th></tr></thead>
+    <tbody>
+    {{range .Epics}}
+      {{$reqs := $v.ReqsOfEpic .ID}}{{$p := $v.Progress $reqs}}
+      <tr>
+        <td><a href="/epics/{{.ID}}">{{.Title}}</a></td>
+        <td>{{template "prio" .Priority}}</td>
+        <td><a href="/projects/{{$v.Project.ID}}/requirements?epic={{.ID}}">{{len $reqs}}</a></td>
+        <td>{{$p.Verified}} / {{$p.Total}}{{if $p.Failed}} · <span class="text-failed">{{$p.Failed}} failed</span>{{end}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}<p class="empty">No epics yet. Epics are the main requirements of the project.</p>{{end}}
+  {{if not $ro}}
+  <details class="add"{{if not .Epics}} open{{end}}>
+    <summary>Add an epic</summary>
+    <form method="post" action="/projects/{{.Project.ID}}/epics" class="form">
+      <label for="e-title">Title</label>
+      <input id="e-title" name="title" required maxlength="200">
+      <label for="e-prio">Priority</label>
+      <select id="e-prio" name="priority">{{template "priorityOptions" 2}}</select>
+      <label for="e-desc">Description</label>
+      <textarea id="e-desc" name="description" rows="2" maxlength="4000"></textarea>
+      <button class="btn" type="submit">Add epic</button>
+    </form>
+  </details>
+  {{end}}
+</section>
+
+<section class="panel">
+  <h2>Project settings</h2>
+  {{if not $ro}}
+  <form method="post" action="/projects/{{.Project.ID}}" class="form">
+    <label for="p-name">Name</label>
+    <input id="p-name" name="name" required maxlength="120" value="{{.Project.Name}}">
+    <label for="p-desc">Description</label>
+    <textarea id="p-desc" name="description" rows="3" maxlength="4000">{{.Project.Description}}</textarea>
+    <button class="btn" type="submit">Save</button>
+  </form>
+  <form method="post" action="/projects/{{.Project.ID}}/archive" class="inline">
+    <button class="btn btn-ghost" type="submit">Archive project</button>
+    <span class="muted">Archived projects are hidden from the list and become read-only.</span>
+  </form>
+  {{else}}
+  <form method="post" action="/projects/{{.Project.ID}}/unarchive" class="inline">
+    <button class="btn" type="submit">Unarchive project</button>
+  </form>
+  {{end}}
+</section>
+{{end}}
+{{end}}

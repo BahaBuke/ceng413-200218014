@@ -1,0 +1,47 @@
+{{define "content"}}
+{{with .Data}}
+{{$v := .}}
+{{$ro := .Project.Archived}}
+{{$run := .Run}}
+<div class="page-head">
+  <p class="muted"><a href="/tests/{{.Test.ID}}">{{testCode .Test.ID}} {{.Test.Title}}</a></p>
+  <h1>Run #{{.Run.ID}} {{template "testBadge" .Status}}</h1>
+  <p class="muted">Started {{when .Run.StartedAt}}{{with .Run.ExecutedBy}} by {{.}}{{end}}{{if .Run.SprintID}} · sprint <a href="/sprints/{{.Run.SprintID}}">{{(.Sprint .Run.SprintID).Name}}</a>{{end}}</p>
+</div>
+
+<section class="panel">
+  <h2>Steps</h2>
+  <p class="muted">Any failed step fails the test. The test passes when every step passed. Results update the requirement and the sprint board right away.</p>
+  <ol class="run-steps">
+    {{range .Run.Steps}}
+    <li class="run-step outcome-{{.Outcome}}" id="step-{{.Position}}">
+      <div>
+        <p><strong>{{.Position}}. {{.Action}}</strong></p>
+        {{with .Expected}}<p class="muted">Expected: {{.}}</p>{{end}}
+        {{with .Actual}}<p>Actual: {{.}}</p>{{end}}
+        {{with .Evidence}}<p>Evidence: {{if evidenceURL .}}<a href="{{.}}" rel="noopener noreferrer nofollow" target="_blank">{{.}}</a>{{else}}{{.}}{{end}}</p>{{end}}
+      </div>
+      {{if not $ro}}
+      <form method="post" action="/runs/{{$run.ID}}/steps/{{.Position}}" class="form result-form">
+        <fieldset class="segmented">
+          <legend class="sr-only">Result of step {{.Position}}</legend>
+          <label><input type="radio" name="outcome" value="passed"{{if eq .Outcome "passed"}} checked{{end}}> Passed</label>
+          <label><input type="radio" name="outcome" value="failed"{{if eq .Outcome "failed"}} checked{{end}}> Failed</label>
+          <label><input type="radio" name="outcome" value="not_run"{{if eq .Outcome "not_run"}} checked{{end}}> Not run</label>
+        </fieldset>
+        <label>Actual result <input name="actual" maxlength="4000" value="{{.Actual}}"></label>
+        <label>Evidence link <input name="evidence" type="url" maxlength="500" value="{{.Evidence}}" placeholder="https://…"></label>
+        <button class="btn btn-ghost" type="submit">Save</button>
+      </form>
+      {{end}}
+    </li>
+    {{end}}
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>Requirements verified by this test</h2>
+  <ul>{{range .Test.RequirementIDs}}<li><a href="/requirements/{{.}}">{{reqCode .}} {{($v.Req .).Title}}</a> {{template "reqBadge" ($v.ReqStatus .)}}</li>{{else}}<li class="muted">This test is not linked to a requirement.</li>{{end}}</ul>
+</section>
+{{end}}
+{{end}}
