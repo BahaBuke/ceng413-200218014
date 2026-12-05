@@ -1,0 +1,38 @@
+{{define "content"}}
+<section class="wrap page">
+  <h1>{{t .Lang "mail.title"}}</h1>
+  <p class="lead">{{t .Lang "mail.lead"}}</p>
+  {{with .Content}}
+  {{if not .Enabled}}
+  <p class="notice notice-warn" role="status">{{t $.Lang "mail.disabled"}}</p>
+  {{else if not .Ready}}
+  <p class="notice notice-warn" role="status">{{t $.Lang "mail.norecipient"}}</p>
+  {{end}}
+
+  {{if eq .Status "sent"}}<p class="notice notice-ok" role="status">{{t $.Lang "mail.sent"}}</p>{{end}}
+  {{if eq .Status "invalid"}}<p class="notice notice-err" role="alert">{{t $.Lang "mail.invalid"}}</p>{{end}}
+  {{if eq .Status "failed"}}<p class="notice notice-err" role="alert">{{t $.Lang "mail.failed"}}</p>{{end}}
+  {{if eq .Status "ratelimit"}}<p class="notice notice-err" role="alert">{{t $.Lang "mail.ratelimit"}}</p>{{end}}
+
+  <form class="form" method="post" action="/mail">
+    <fieldset{{if not .Ready}} disabled{{end}}>
+      <label for="name">{{t $.Lang "mail.name"}}</label>
+      <input id="name" name="name" type="text" maxlength="100" autocomplete="name" required value="{{.Name}}">
+
+      <label for="email">{{t $.Lang "mail.email"}}</label>
+      <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required value="{{.Email}}">
+
+      <label for="message">{{t $.Lang "mail.message"}}</label>
+      <textarea id="message" name="message" rows="6" minlength="10" maxlength="4000" required>{{.Message}}</textarea>
+
+      <div class="hp" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button class="btn" type="submit">{{t $.Lang "mail.send"}}</button>
+    </fieldset>
+  </form>
+  {{end}}
+</section>
+{{end}}

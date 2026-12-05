@@ -1,0 +1,9 @@
+.git
+.github
+.env*
+.local.env
+*.local.env
+.vibehub/samples/
+*.md
+coverage.out
+sbom*.json

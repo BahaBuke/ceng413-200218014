@@ -1,0 +1,28 @@
+{{define "content"}}
+<section class="wrap page">
+  <h1>{{t .Lang "app.title"}}</h1>
+  <p class="lead">{{t .Lang "app.lead"}}</p>
+  {{if .User}}<p class="signed-in">{{t .Lang "app.signedin"}}: <strong>{{.User.Name}}</strong></p>{{end}}
+  {{with .Content}}
+  <div class="panel-grid">
+    {{range .Components}}{{template "row" (rowData $.Lang .)}}{{end}}
+  </div>
+  <h2 class="panel-sub">VibeHub</h2>
+  <div class="panel-grid">
+    {{range .Platform}}{{template "row" (rowData $.Lang .)}}{{end}}
+  </div>
+  {{end}}
+</section>
+{{end}}
+
+{{define "row"}}
+<article class="panel-card state-{{.Row.State}}">
+  <header>
+    <h3>{{t .Lang .Row.LabelKey}}</h3>
+    <span class="pill">{{t .Lang (printf "app.%s" .Row.State)}}</span>
+  </header>
+  <ul class="keys">
+    {{range .Row.Keys}}<li><code>{{.Name}}</code> <span class="{{if .Set}}k-on{{else}}k-off{{end}}">{{if .Set}}✓{{else}}–{{end}}</span></li>{{end}}
+  </ul>
+</article>
+{{end}}

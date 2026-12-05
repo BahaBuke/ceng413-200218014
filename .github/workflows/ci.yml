@@ -1,0 +1,46 @@
+# The same stages as pipeline.sh, on GitHub Actions.
+# The image is built only after the quality job is green (needs: quality).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+      - name: Lint
+        run: ./pipeline.sh lint
+      - name: Test
+        run: ./pipeline.sh test
+      - name: SAST
+        run: ./pipeline.sh sast
+      - name: Secret scan
+        run: ./pipeline.sh secrets
+      - name: Dependency scan
+        run: ./pipeline.sh deps
+      - name: Dockerfile rules
+        run: ./pipeline.sh docker
+
+  build:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t okan-showcase:${{ github.sha }} .
+      - name: Smoke test the container
+        run: |
+          docker run -d --name app -p 8080:8080 okan-showcase:${{ github.sha }}
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8080/readyz
+          test "$(docker inspect --format '{{.Config.User}}' app)" = "65532"
+          docker stop --time 20 app

@@ -1,0 +1,31 @@
+{{define "content"}}
+<section class="wrap page">
+  <h1>{{t .Lang "chat.title"}}</h1>
+  <p class="lead">{{t .Lang "chat.lead"}}</p>
+  {{with .Content}}
+  {{if .Enabled}}
+  <div class="chat" id="chat"
+       data-thinking="{{t $.Lang "chat.thinking"}}" data-error="{{t $.Lang "chat.error"}}">
+    <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
+    <form class="chat-form" id="chat-form">
+      <label class="sr-only" for="chat-input">{{t $.Lang "chat.placeholder"}}</label>
+      <textarea id="chat-input" name="message" rows="3" maxlength="2000" required placeholder="{{t $.Lang "chat.placeholder"}}"></textarea>
+      <div class="chat-row">
+        {{if gt (len .Models) 1}}
+        <label for="chat-model">{{t $.Lang "chat.model"}}</label>
+        <select id="chat-model" name="model">
+          {{range .Models}}<option value="{{.}}"{{if eq . $.Content.Model}} selected{{end}}>{{.}}</option>{{end}}
+        </select>
+        {{end}}
+        <button class="btn" type="submit">{{t $.Lang "chat.send"}}</button>
+      </div>
+    </form>
+    <noscript><p class="notice">{{t $.Lang "chat.nojs"}}</p></noscript>
+  </div>
+  <script src="/static/js/chat.js" defer></script>
+  {{else}}
+  <p class="notice notice-warn" role="status">{{t $.Lang "chat.disabled"}}</p>
+  {{end}}
+  {{end}}
+</section>
+{{end}}

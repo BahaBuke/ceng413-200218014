@@ -1,0 +1,49 @@
+{{define "content"}}
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <p class="kicker">{{t .Lang "hero.kicker"}}</p>
+      <h1>{{t .Lang "hero.title"}}</h1>
+      <p class="lead">{{t .Lang "hero.lead"}}</p>
+      <p class="actions">
+        <a class="btn" href="/chat">{{t .Lang "hero.cta.chat"}}</a>
+        <a class="btn btn-outline" href="/app">{{t .Lang "hero.cta.app"}}</a>
+      </p>
+    </div>
+    <figure class="hero-art">
+      <img src="/static/img/pcb.svg" width="640" height="420" alt="{{t .Lang "hero.img.alt"}}">
+    </figure>
+  </div>
+</section>
+
+<section class="wrap console-section" aria-labelledby="console-title">
+  <div class="console" data-lang="{{.Lang}}">
+    <div class="console-bar">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h2 id="console-title">{{t .Lang "console.title"}}</h2>
+      <span class="badge">{{t .Lang "console.badge"}}</span>
+    </div>
+    <ol class="console-lines" id="console-lines" aria-live="off">
+      <li><span class="ts">00:00:01</span> <span class="ok">[ ok ]</span> healthz → 200</li>
+      <li><span class="ts">00:00:01</span> <span class="ok">[ ok ]</span> readyz → 200</li>
+      <li><span class="ts">00:00:02</span> <span class="info">[info]</span> image: golang:1.26-alpine → alpine:3.21, user 65532</li>
+      <li><span class="ts">00:00:02</span> <span class="info">[info]</span> config: settings read from environment</li>
+      <li><span class="ts">00:00:03</span> <span class="ok">[ ok ]</span> quality gate: lint · test · sast · secrets · deps · docker</li>
+      <li><span class="ts">00:00:03</span> <span class="info">[info]</span> deploy: rolling update 1/1 ready</li>
+      <li><span class="ts">00:00:04</span> <span class="ok">[ ok ]</span> probe readiness /readyz → 200</li>
+    </ol>
+  </div>
+  <p class="console-note">{{t .Lang "console.note"}}</p>
+</section>
+
+<section class="wrap intro" aria-labelledby="intro-title">
+  <h2 id="intro-title">{{t .Lang "intro.title"}}</h2>
+  <p class="lead">{{t .Lang "intro.lead"}}</p>
+  <div class="cards">
+    <article class="card"><h3>{{t .Lang "intro.c1.title"}}</h3><p>{{t .Lang "intro.c1.text"}}</p></article>
+    <article class="card"><h3>{{t .Lang "intro.c2.title"}}</h3><p>{{t .Lang "intro.c2.text"}}</p></article>
+    <article class="card"><h3>{{t .Lang "intro.c3.title"}}</h3><p>{{t .Lang "intro.c3.text"}}</p></article>
+  </div>
+</section>
+<script src="/static/js/console.js" defer></script>
+{{end}}
