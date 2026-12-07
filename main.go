@@ -40,7 +40,7 @@ func loadConfig(getenv func(string) string) config {
 	}
 	c.poolMax = defaultPoolMax
 	if raw := strings.TrimSpace(getenv("DB_POOL_MAX")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n >= 1 && n <= limitPoolMax {
+		if n, err := strconv.ParseInt(raw, 10, 32); err == nil && n >= 1 && n <= limitPoolMax {
 			c.poolMax = int32(n)
 		} else {
 			log.Printf("DB_POOL_MAX must be a number from 1 to %d; using %d", limitPoolMax, defaultPoolMax)
