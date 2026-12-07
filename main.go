@@ -118,6 +118,7 @@ func run(ctx context.Context, c config) error {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+	applyMemoryLimit()
 	if err := run(ctx, loadConfig(os.Getenv)); err != nil {
 		log.Fatalf("traceboard: %v", err)
 	}
