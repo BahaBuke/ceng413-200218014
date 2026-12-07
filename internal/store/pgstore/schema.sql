@@ -87,3 +87,4 @@ CREATE INDEX IF NOT EXISTS requirements_project_idx ON requirements (project_id)
 CREATE INDEX IF NOT EXISTS test_cases_project_idx ON test_cases (project_id);
 CREATE INDEX IF NOT EXISTS test_steps_case_idx ON test_steps (test_case_id, position);
 CREATE INDEX IF NOT EXISTS test_runs_case_idx ON test_runs (test_case_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS test_runs_sprint_idx ON test_runs (sprint_id, started_at DESC);

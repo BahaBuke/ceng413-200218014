@@ -81,7 +81,7 @@
 
 <section class="panel">
   <h2>Run history</h2>
-  {{$runs := .RunsOf .Test.ID}}
+  {{$runs := .Runs}}
   {{if $runs}}
   <table class="table">
     <thead><tr><th>Run</th><th>Started</th><th>By</th><th>Sprint</th><th>Result</th></tr></thead>

@@ -8,7 +8,7 @@
 
 - **Context:** The brief asks for live status: a QA result must show on the requirement and the sprint at once.
 - **Decision:** Store only step outcomes. `internal/trace.Evaluate` derives test, requirement and sprint status on every read. The latest run of a test decides its status.
-- **Consequences:** No status can go stale or disagree between pages. Each page reads the whole project; fine for course-sized data, revisit with paging if a project grows to thousands of runs.
+- **Consequences:** No status can go stale or disagree between pages. Pages read only the latest run per test (`LatestRuns`), so per-request cost does not grow with history; run lists are capped (50 on test and sprint pages) and history is paged by 50.
 - **Status:** accepted
 
 ### 2026-12-05 — A run keeps a snapshot of its steps

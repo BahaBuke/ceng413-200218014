@@ -97,7 +97,7 @@
 
 <section class="panel">
   <h2>Test runs in this sprint</h2>
-  {{$runs := .RunsInSprint .Sprint.ID}}
+  {{$runs := .Runs}}
   {{if $runs}}
   <table class="table">
     <thead><tr><th>Run</th><th>Test case</th><th>Started</th><th>By</th><th>Result</th></tr></thead>

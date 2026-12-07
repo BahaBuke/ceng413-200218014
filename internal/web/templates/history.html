@@ -3,7 +3,7 @@
 {{$v := .}}
 <div class="page-head">
   <h1>History</h1>
-  <p class="muted">Every test run in this project, newest first. Each run keeps the steps as they were when it ran.</p>
+  <p class="muted">Every test run in this project, newest first, 50 per page. Each run keeps the steps as they were when it ran.</p>
 </div>
 <section class="panel">
   {{if .Runs}}
@@ -23,7 +23,14 @@
     {{end}}
     </tbody>
   </table>
-  {{else}}<p class="empty">No tests have been run yet.</p>{{end}}
+  {{else}}<p class="empty">{{if gt .Page 1}}No runs on this page.{{else}}No tests have been run yet.{{end}}</p>{{end}}
+  {{if or .Next (gt .Page 1)}}
+  <nav class="pager" aria-label="History pages">
+    {{if gt .Page 1}}<a class="btn" href="?page={{sub .Page 1}}">Newer</a>{{end}}
+    <span class="muted">Page {{.Page}}</span>
+    {{if .Next}}<a class="btn" href="?page={{add .Page 1}}">Older</a>{{end}}
+  </nav>
+  {{end}}
 </section>
 {{end}}
 {{end}}

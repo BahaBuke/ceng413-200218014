@@ -33,7 +33,7 @@ not available when this was written; check it against the course list and adjust
 | FR-21 | shipped | Türetilen gereksinim durumu: verified / failed / waiting for tests | everywhere | FR-20 | — | `internal/trace/status.go` `RequirementStatusOf` |
 | FR-22 | shipped | Canlı durum: sonuç girilince gereksinim ve sprint ilerlemesi hemen değişir | `/requirements/{id}`, `/sprints/{id}` | FR-21 | — | `internal/trace/status.go` `Evaluate` |
 | FR-23 | shipped | Sprint panosu (3 sütun), 5 sn'de bir kendini yeniler | `GET /sprints/{id}` | FR-22 | — | `internal/web/templates/sprint.html`, `static/js/live.js` |
-| FR-24 | shipped | Geçmiş: proje ve test bazında tüm çalıştırmalar, en yeni önce | `/projects/{id}/history`, `/tests/{id}` | FR-18 | — | `ListRuns` |
+| FR-24 | shipped | Geçmiş: proje bazında tüm çalıştırmalar, en yeni önce, sayfa başına 50; test ve sprint sayfasında son 50 | `/projects/{id}/history?page=N`, `/tests/{id}` | FR-18 | — | `ListRuns(RunQuery)` |
 | probes | shipped | `/healthz` her zaman 200; `/readyz` veritabanına ping atar | `/healthz`, `/readyz` | — | — | `internal/web/server.go` |
 | pipeline | shipped | Kalite kapısı: lint, test (≥%80, Postgres dahil), sast, secrets, deps, docker | `pipeline.sh`, `.github/workflows/ci.yml` | — | — | `pipeline.sh` |
 

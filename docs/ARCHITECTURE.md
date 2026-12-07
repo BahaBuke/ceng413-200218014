@@ -8,8 +8,8 @@
 
 TraceBoard is one stateless Go web server that renders HTML pages for projects, epics,
 requirements, test cases, sprints and test runs. All data lives in PostgreSQL. Statuses are not
-stored: every page computes test, requirement and sprint status from the runs it reads, so a
-result shows up everywhere on the next request.
+stored: every page computes test, requirement and sprint status from the latest run of each test
+(`LatestRuns`), so a result shows up everywhere on the next request. Full run lists are paged.
 
 ## Stack snapshot (code is the source of truth)
 

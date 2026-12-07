@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"traceboard/internal/store"
 	"traceboard/internal/trace"
 )
 
@@ -17,6 +18,10 @@ const (
 	maxTitle = 200
 	maxText  = 4000
 	maxURL   = 500
+
+	recentRuns  = 50
+	historyPage = 50
+	maxPage     = 100000
 )
 
 const nameCookie = "tb_name"
@@ -97,10 +102,28 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 	redirect(w, r, "/projects/%d", p.ID)
 }
 
+type overviewData struct {
+	*projectView
+	RunCount int
+}
+
 func (s *Server) showProject(w http.ResponseWriter, r *http.Request) {
-	s.withProject(w, r, "overview", func(v *projectView) (string, string, any) {
-		return "project", v.Project.Name, v
-	})
+	id, ok := pathID(r, "id")
+	if !ok {
+		s.fail(w, r, http.StatusNotFound, "Page not found.")
+		return
+	}
+	v, err := s.loadProject(r.Context(), id)
+	if err != nil {
+		s.failErr(w, r, err)
+		return
+	}
+	n, err := s.store.CountRuns(r.Context(), id)
+	if err != nil {
+		s.failErr(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "project", page{Title: v.Project.Name, Project: &v.Project, Tab: "overview", Data: overviewData{projectView: v, RunCount: n}})
 }
 
 func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
@@ -351,6 +374,7 @@ type testData struct {
 	*projectView
 	Test     trace.TestCase
 	Steps    []trace.Step
+	Runs     []trace.TestRun
 	Executor string
 }
 
@@ -375,7 +399,12 @@ func (s *Server) showTest(w http.ResponseWriter, r *http.Request) {
 		s.failErr(w, r, err)
 		return
 	}
-	d := testData{projectView: v, Test: tc, Steps: steps}
+	runs, err := s.store.ListRuns(r.Context(), store.RunQuery{ProjectID: tc.ProjectID, TestCaseID: id, Limit: recentRuns})
+	if err != nil {
+		s.failErr(w, r, err)
+		return
+	}
+	d := testData{projectView: v, Test: tc, Steps: steps, Runs: runs}
 	if c, err := r.Cookie(nameCookie); err == nil {
 		if name, err := url.QueryUnescape(c.Value); err == nil {
 			d.Executor = name
@@ -635,6 +664,7 @@ type sprintData struct {
 	Sprint   trace.Sprint
 	Scope    []trace.Requirement
 	Progress trace.Progress
+	Runs     []trace.TestRun
 }
 
 func (s *Server) showSprint(w http.ResponseWriter, r *http.Request) {
@@ -653,8 +683,13 @@ func (s *Server) showSprint(w http.ResponseWriter, r *http.Request) {
 		s.failErr(w, r, err)
 		return
 	}
+	runs, err := s.store.ListRuns(r.Context(), store.RunQuery{ProjectID: sp.ProjectID, SprintID: id, Limit: recentRuns})
+	if err != nil {
+		s.failErr(w, r, err)
+		return
+	}
 	scope := v.ReqsInSprint(id)
-	d := sprintData{projectView: v, Sprint: sp, Scope: scope, Progress: v.Progress(scope)}
+	d := sprintData{projectView: v, Sprint: sp, Scope: scope, Progress: v.Progress(scope), Runs: runs}
 	s.render(w, r, http.StatusOK, "sprint", page{Title: sp.Name, Project: &v.Project, Tab: "sprints", Data: d})
 }
 
@@ -726,8 +761,37 @@ func (s *Server) removeFromSprint(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+type historyData struct {
+	*projectView
+	Runs []trace.TestRun
+	Page int
+	Next bool
+}
+
 func (s *Server) showHistory(w http.ResponseWriter, r *http.Request) {
-	s.withProject(w, r, "history", func(v *projectView) (string, string, any) {
-		return "history", "History", v
-	})
+	id, ok := pathID(r, "id")
+	if !ok {
+		s.fail(w, r, http.StatusNotFound, "Page not found.")
+		return
+	}
+	pg, err := strconv.Atoi(r.URL.Query().Get("page"))
+	if err != nil || pg < 1 {
+		pg = 1
+	}
+	pg = min(pg, maxPage)
+	v, err := s.loadProject(r.Context(), id)
+	if err != nil {
+		s.failErr(w, r, err)
+		return
+	}
+	runs, err := s.store.ListRuns(r.Context(), store.RunQuery{ProjectID: id, Limit: historyPage + 1, Offset: (pg - 1) * historyPage})
+	if err != nil {
+		s.failErr(w, r, err)
+		return
+	}
+	d := historyData{projectView: v, Runs: runs, Page: pg}
+	if len(runs) > historyPage {
+		d.Runs, d.Next = runs[:historyPage], true
+	}
+	s.render(w, r, http.StatusOK, "history", page{Title: "History", Project: &v.Project, Tab: "history", Data: d})
 }

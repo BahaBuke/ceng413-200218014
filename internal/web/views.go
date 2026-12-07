@@ -14,7 +14,6 @@ type projectView struct {
 	Reqs    []trace.Requirement
 	Tests   []trace.TestCase
 	Sprints []trace.Sprint
-	Runs    []trace.TestRun
 	Snap    trace.Snapshot
 
 	epics   map[int64]trace.Epic
@@ -41,10 +40,11 @@ func (s *Server) loadProject(ctx context.Context, id int64) (*projectView, error
 	if v.Sprints, err = s.store.ListSprints(ctx, id); err != nil {
 		return nil, err
 	}
-	if v.Runs, err = s.store.ListRuns(ctx, id); err != nil {
+	latest, err := s.store.LatestRuns(ctx, id)
+	if err != nil {
 		return nil, err
 	}
-	v.Snap = trace.Evaluate(v.Reqs, v.Tests, v.Runs)
+	v.Snap = trace.Evaluate(v.Reqs, v.Tests, latest)
 	v.epics = index(v.Epics, func(e trace.Epic) int64 { return e.ID })
 	v.sprints = index(v.Sprints, func(sp trace.Sprint) int64 { return sp.ID })
 	v.tests = index(v.Tests, func(t trace.TestCase) int64 { return t.ID })
@@ -118,26 +118,6 @@ func (v *projectView) Progress(reqs []trace.Requirement) trace.Progress {
 		st[i] = v.ReqStatus(r.ID)
 	}
 	return trace.ProgressOf(st)
-}
-
-func (v *projectView) RunsOf(testID int64) []trace.TestRun {
-	var out []trace.TestRun
-	for _, r := range v.Runs {
-		if r.TestCaseID == testID {
-			out = append(out, r)
-		}
-	}
-	return out
-}
-
-func (v *projectView) RunsInSprint(sprintID int64) []trace.TestRun {
-	var out []trace.TestRun
-	for _, r := range v.Runs {
-		if r.SprintID == sprintID {
-			out = append(out, r)
-		}
-	}
-	return out
 }
 
 func (v *projectView) Links(t trace.TestCase, reqID int64) bool {

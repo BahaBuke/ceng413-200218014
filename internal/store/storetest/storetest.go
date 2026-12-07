@@ -322,11 +322,61 @@ func runs(t *testing.T, s store.Store) {
 
 	time.Sleep(2 * time.Millisecond)
 	run2 := must(s.StartRun(ctx, tc.ID, 0, ""))
-	list := must(s.ListRuns(ctx, f.project.ID))
+	list := must(s.ListRuns(ctx, store.RunQuery{ProjectID: f.project.ID}))
 	if len(list) != 2 || list[0].ID != run2.ID || list[1].ID != run.ID || len(list[1].Steps) != 2 {
 		t.Fatalf("runs should be newest first: %+v", list)
 	}
-	if len(must(s.ListRuns(ctx, other.ID))) != 0 {
-		t.Fatalf("other project should have no runs")
+	if got := must(s.ListRuns(ctx, store.RunQuery{ProjectID: other.ID})); got == nil || len(got) != 0 {
+		t.Fatalf("other project should have an empty list: %+v", got)
+	}
+
+	tc2 := must(s.CreateTestCase(ctx, trace.TestCase{ProjectID: f.project.ID, Title: "T2"}))
+	must(s.AddStep(ctx, trace.Step{TestCaseID: tc2.ID, Action: "b1"}))
+	time.Sleep(2 * time.Millisecond)
+	run3 := must(s.StartRun(ctx, tc2.ID, sp.ID, "qa"))
+
+	ids := func(runs []trace.TestRun) []int64 {
+		out := make([]int64, len(runs))
+		for i, r := range runs {
+			out[i] = r.ID
+		}
+		return out
+	}
+	cases := []struct {
+		name string
+		q    store.RunQuery
+		want []int64
+	}{
+		{"first page", store.RunQuery{ProjectID: f.project.ID, Limit: 2}, []int64{run3.ID, run2.ID}},
+		{"second page", store.RunQuery{ProjectID: f.project.ID, Limit: 2, Offset: 2}, []int64{run.ID}},
+		{"past the end", store.RunQuery{ProjectID: f.project.ID, Limit: 2, Offset: 10}, []int64{}},
+		{"one test", store.RunQuery{ProjectID: f.project.ID, TestCaseID: tc.ID}, []int64{run2.ID, run.ID}},
+		{"one sprint", store.RunQuery{ProjectID: f.project.ID, SprintID: sp.ID}, []int64{run3.ID, run.ID}},
+		{"test and sprint", store.RunQuery{ProjectID: f.project.ID, TestCaseID: tc.ID, SprintID: sp.ID}, []int64{run.ID}},
+		{"test of another project", store.RunQuery{ProjectID: other.ID, TestCaseID: tc.ID}, []int64{}},
+	}
+	for _, c := range cases {
+		got := must(s.ListRuns(ctx, c.q))
+		if !slices.Equal(ids(got), c.want) {
+			t.Fatalf("%s: got %v, want %v", c.name, ids(got), c.want)
+		}
+	}
+	if got := must(s.ListRuns(ctx, store.RunQuery{ProjectID: f.project.ID, Limit: 1, Offset: 2})); len(got[0].Steps) != 2 || got[0].Steps[1].Actual != "declined" {
+		t.Fatalf("paged runs keep their steps: %+v", got)
+	}
+
+	latest := must(s.LatestRuns(ctx, f.project.ID))
+	slices.SortFunc(latest, func(a, b trace.TestRun) int { return int(a.TestCaseID - b.TestCaseID) })
+	if len(latest) != 2 || latest[0].ID != run2.ID || latest[1].ID != run3.ID || len(latest[1].Steps) != 1 {
+		t.Fatalf("latest run per test: %+v", latest)
+	}
+	if got := must(s.LatestRuns(ctx, other.ID)); got == nil || len(got) != 0 {
+		t.Fatalf("other project should have no latest runs: %+v", got)
+	}
+	if n := must(s.CountRuns(ctx, f.project.ID)); n != 3 {
+		t.Fatalf("count: %d", n)
+	}
+	if n := must(s.CountRuns(ctx, other.ID)); n != 0 {
+		t.Fatalf("other count: %d", n)
 	}
 }

@@ -48,5 +48,15 @@ type Store interface {
 	StartRun(ctx context.Context, testCaseID, sprintID int64, executedBy string) (trace.TestRun, error)
 	GetRun(ctx context.Context, id int64) (trace.TestRun, error)
 	SetStepOutcome(ctx context.Context, runID int64, position int, r trace.StepResult) error
-	ListRuns(ctx context.Context, projectID int64) ([]trace.TestRun, error)
+	ListRuns(ctx context.Context, q RunQuery) ([]trace.TestRun, error)
+	LatestRuns(ctx context.Context, projectID int64) ([]trace.TestRun, error)
+	CountRuns(ctx context.Context, projectID int64) (int, error)
+}
+
+type RunQuery struct {
+	ProjectID  int64
+	TestCaseID int64
+	SprintID   int64
+	Limit      int
+	Offset     int
 }

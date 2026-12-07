@@ -37,6 +37,8 @@ func (s *Server) loadTemplates() error {
 			return trace.RequirementStatuses
 		},
 		"runStatus": trace.RunStatus,
+		"add":       func(a, b int) int { return a + b },
+		"sub":       func(a, b int) int { return a - b },
 		"lines":     func(s string) []string { return strings.Split(strings.TrimSpace(s), "\n") },
 		"plural": func(n int, one, many string) string {
 			if n == 1 {

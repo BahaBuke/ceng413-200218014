@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"traceboard/internal/store"
 	"traceboard/internal/trace"
 )
 
@@ -512,13 +513,11 @@ func (s *Store) SetStepOutcome(_ context.Context, runID int64, position int, res
 	return nil
 }
 
-func (s *Store) ListRuns(_ context.Context, projectID int64) ([]trace.TestRun, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *Store) projectRuns(projectID int64, keep func(trace.TestRun) bool) []trace.TestRun {
 	out := []trace.TestRun{}
 	for _, r := range s.runs {
-		if t, ok := s.tests[r.TestCaseID]; ok && t.ProjectID == projectID {
-			out = append(out, cloneRun(r))
+		if t, ok := s.tests[r.TestCaseID]; ok && t.ProjectID == projectID && keep(r) {
+			out = append(out, r)
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -527,5 +526,42 @@ func (s *Store) ListRuns(_ context.Context, projectID int64) ([]trace.TestRun, e
 		}
 		return out[i].ID > out[j].ID
 	})
+	return out
+}
+
+func (s *Store) ListRuns(_ context.Context, q store.RunQuery) ([]trace.TestRun, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	all := s.projectRuns(q.ProjectID, func(r trace.TestRun) bool {
+		return (q.TestCaseID == 0 || r.TestCaseID == q.TestCaseID) && (q.SprintID == 0 || r.SprintID == q.SprintID)
+	})
+	all = all[min(max(q.Offset, 0), len(all)):]
+	if q.Limit > 0 && len(all) > q.Limit {
+		all = all[:q.Limit]
+	}
+	out := make([]trace.TestRun, len(all))
+	for i, r := range all {
+		out[i] = cloneRun(r)
+	}
 	return out, nil
+}
+
+func (s *Store) LatestRuns(_ context.Context, projectID int64) ([]trace.TestRun, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	seen := map[int64]bool{}
+	out := []trace.TestRun{}
+	for _, r := range s.projectRuns(projectID, func(trace.TestRun) bool { return true }) {
+		if !seen[r.TestCaseID] {
+			seen[r.TestCaseID] = true
+			out = append(out, cloneRun(r))
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) CountRuns(_ context.Context, projectID int64) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.projectRuns(projectID, func(trace.TestRun) bool { return true })), nil
 }

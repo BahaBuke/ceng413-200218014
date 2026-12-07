@@ -443,3 +443,65 @@ func TestExecutorNameIsRemembered(t *testing.T) {
 	body := c.do(http.MethodGet, "/tests/"+test, nil, map[string]string{"Cookie": nameCookie + "=" + cookie[0].Value}).Body.String()
 	contains(t, body, `value="Ayşe Yılmaz"`)
 }
+
+func TestHistoryPaging(t *testing.T) {
+	c := newClient(t, memstore.New())
+	proj := lastID(c.post("/projects", "name", "P"))
+	test := lastID(c.post("/projects/"+proj+"/tests", "title", "T"))
+	c.post("/tests/"+test+"/steps", "action", "a")
+	var first, last string
+	for i := 0; i < historyPage+1; i++ {
+		last = lastID(c.post("/tests/"+test+"/runs", "executor", "qa"))
+		if i == 0 {
+			first = last
+		}
+	}
+	contains(t, c.get("/projects/"+proj), ">51<")
+	page1 := c.get("/projects/" + proj + "/history")
+	contains(t, page1, "#"+last, "Page 1", `href="?page=2"`)
+	if strings.Contains(page1, `"/runs/`+first+`"`) || strings.Contains(page1, "Newer") {
+		t.Fatalf("page 1 must hold only the newest %d runs", historyPage)
+	}
+	page2 := c.get("/projects/" + proj + "/history?page=2")
+	contains(t, page2, `"/runs/`+first+`"`, "Page 2", `href="?page=1"`)
+	if strings.Contains(page2, "Older") {
+		t.Fatalf("page 2 is the last page")
+	}
+	contains(t, c.get("/projects/"+proj+"/history?page=9"), "No runs on this page")
+	contains(t, c.get("/projects/"+proj+"/history?page=x"), "Page 1")
+	contains(t, c.get("/projects/"+proj+"/history?page=99999999999999999"), "Page 100000")
+	if n := strings.Count(c.get("/tests/"+test), `href="/runs/`); n != recentRuns {
+		t.Fatalf("test page should list the latest %d runs, got %d", recentRuns, n)
+	}
+}
+
+type runlessStore struct{ store.Store }
+
+func (runlessStore) ListRuns(context.Context, store.RunQuery) ([]trace.TestRun, error) {
+	return nil, errors.New("down")
+}
+func (runlessStore) CountRuns(context.Context, int64) (int, error) { return 0, errors.New("down") }
+
+func TestRunQueryFailures(t *testing.T) {
+	mem := memstore.New()
+	c := newClient(t, mem)
+	proj := lastID(c.post("/projects", "name", "P"))
+	test := lastID(c.post("/projects/"+proj+"/tests", "title", "T"))
+	sprint := lastID(c.post("/projects/"+proj+"/sprints", "name", "S"))
+	broken := newClient(t, runlessStore{mem})
+	for _, p := range []string{"/projects/" + proj, "/projects/" + proj + "/history", "/tests/" + test, "/sprints/" + sprint} {
+		if got := broken.status(http.MethodGet, p, nil); got != http.StatusInternalServerError {
+			t.Fatalf("%s: %d", p, got)
+		}
+	}
+	for _, p := range []string{"/projects/x", "/projects/x/history"} {
+		if got := broken.status(http.MethodGet, p, nil); got != http.StatusNotFound {
+			t.Fatalf("%s: %d", p, got)
+		}
+	}
+	for _, p := range []string{"/projects/999", "/projects/999/history"} {
+		if got := broken.status(http.MethodGet, p, nil); got != http.StatusNotFound {
+			t.Fatalf("%s: %d", p, got)
+		}
+	}
+}

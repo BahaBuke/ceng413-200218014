@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"traceboard/internal/store"
 	"traceboard/internal/trace"
 )
 
@@ -636,13 +637,21 @@ func (s *Store) StartRun(ctx context.Context, testCaseID, sprintID int64, execut
 const (
 	runsByID = `SELECT r.id, r.test_case_id, r.sprint_id, r.executed_by, r.started_at
 		FROM test_runs r WHERE r.id = $1`
-	runsByProject = `SELECT r.id, r.test_case_id, r.sprint_id, r.executed_by, r.started_at
+	runsByQuery = `SELECT r.id, r.test_case_id, r.sprint_id, r.executed_by, r.started_at
+		FROM test_runs r JOIN test_cases t ON t.id = r.test_case_id
+		WHERE t.project_id = $1
+		  AND ($2::bigint = 0 OR r.test_case_id = $2)
+		  AND ($3::bigint = 0 OR r.sprint_id = $3)
+		ORDER BY r.started_at DESC, r.id DESC
+		LIMIT $4 OFFSET $5`
+	latestRuns = `SELECT DISTINCT ON (r.test_case_id) r.id, r.test_case_id, r.sprint_id, r.executed_by, r.started_at
 		FROM test_runs r JOIN test_cases t ON t.id = r.test_case_id WHERE t.project_id = $1
-		ORDER BY r.started_at DESC, r.id DESC`
+		ORDER BY r.test_case_id, r.started_at DESC, r.id DESC`
+	countRuns = `SELECT count(*) FROM test_runs r JOIN test_cases t ON t.id = r.test_case_id WHERE t.project_id = $1`
 )
 
-func (s *Store) loadRuns(ctx context.Context, query string, arg int64) ([]trace.TestRun, error) {
-	rows, err := s.pool.Query(ctx, query, arg)
+func (s *Store) loadRuns(ctx context.Context, query string, args ...any) ([]trace.TestRun, error) {
+	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -704,8 +713,25 @@ func (s *Store) SetStepOutcome(ctx context.Context, runID int64, position int, r
 		runID, position, string(r.Outcome), r.Actual, r.Evidence))
 }
 
-func (s *Store) ListRuns(ctx context.Context, projectID int64) ([]trace.TestRun, error) {
-	runs, err := s.loadRuns(ctx, runsByProject, projectID)
+func (s *Store) ListRuns(ctx context.Context, q store.RunQuery) ([]trace.TestRun, error) {
+	var limit *int
+	if q.Limit > 0 {
+		limit = &q.Limit
+	}
+	return orEmpty(s.loadRuns(ctx, runsByQuery, q.ProjectID, q.TestCaseID, q.SprintID, limit, max(q.Offset, 0)))
+}
+
+func (s *Store) LatestRuns(ctx context.Context, projectID int64) ([]trace.TestRun, error) {
+	return orEmpty(s.loadRuns(ctx, latestRuns, projectID))
+}
+
+func (s *Store) CountRuns(ctx context.Context, projectID int64) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, countRuns, projectID).Scan(&n)
+	return n, err
+}
+
+func orEmpty(runs []trace.TestRun, err error) ([]trace.TestRun, error) {
 	if runs == nil && err == nil {
 		runs = []trace.TestRun{}
 	}
