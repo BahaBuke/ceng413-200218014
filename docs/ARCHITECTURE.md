@@ -39,6 +39,7 @@ stored: every page computes test, requirement and sprint status from the latest 
 |--------------|---------|
 | `PORT` | Listen port (default 8080) |
 | `DATABASE_URL` | PostgreSQL (platform-injected). Missing → in-memory demo mode |
+| `DB_POOL_MAX` | Max PostgreSQL connections per instance (1–100, default 5); keep replicas × this under the database limit |
 | `TEST_DATABASE_URL` | Tests only: run the PostgreSQL store tests |
 
 ## Trust boundaries

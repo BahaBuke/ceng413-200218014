@@ -18,4 +18,4 @@ docker build -t traceboard . && docker run --rm -p 8080:8080 -e DATABASE_URL tra
 TEST_DATABASE_URL=postgres://user@host/test ./pipeline.sh test   # also runs the PostgreSQL store tests
 ```
 
-Settings come only from environment variables: `PORT` (default 8080) and `DATABASE_URL`.
+Settings come only from environment variables: `PORT` (default 8080), `DATABASE_URL` and `DB_POOL_MAX` (connections per instance, 1–100, default 5).

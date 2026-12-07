@@ -25,12 +25,12 @@ type Store struct {
 	pool *pgxpool.Pool
 }
 
-func Open(ctx context.Context, url string) (*Store, error) {
+func Open(ctx context.Context, url string, maxConns int32) (*Store, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, fmt.Errorf("database url: %w", err)
 	}
-	cfg.MaxConns = 5
+	cfg.MaxConns = max(maxConns, 1)
 	cfg.HealthCheckPeriod = 30 * time.Second
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {

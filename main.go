@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -17,11 +18,16 @@ import (
 	"traceboard/internal/web"
 )
 
-const shutdownGrace = 20 * time.Second
+const (
+	shutdownGrace  = 20 * time.Second
+	defaultPoolMax = 5
+	limitPoolMax   = 100
+)
 
 type config struct {
 	port        string
 	databaseURL string
+	poolMax     int32
 }
 
 func loadConfig(getenv func(string) string) config {
@@ -31,6 +37,14 @@ func loadConfig(getenv func(string) string) config {
 	}
 	if c.port == "" {
 		c.port = "8080"
+	}
+	c.poolMax = defaultPoolMax
+	if raw := strings.TrimSpace(getenv("DB_POOL_MAX")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n >= 1 && n <= limitPoolMax {
+			c.poolMax = int32(n)
+		} else {
+			log.Printf("DB_POOL_MAX must be a number from 1 to %d; using %d", limitPoolMax, defaultPoolMax)
+		}
 	}
 	return c
 }
@@ -42,7 +56,7 @@ func openStore(ctx context.Context, c config) (store.Store, func(), bool, error)
 	}
 	var lastErr error
 	for attempt := 1; attempt <= 10; attempt++ {
-		s, err := pgstore.Open(ctx, c.databaseURL)
+		s, err := pgstore.Open(ctx, c.databaseURL, c.poolMax)
 		if err == nil {
 			return s, s.Close, false, nil
 		}

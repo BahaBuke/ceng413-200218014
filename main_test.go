@@ -12,13 +12,24 @@ import (
 
 func TestLoadConfig(t *testing.T) {
 	c := loadConfig(func(string) string { return "" })
-	if c.port != "8080" || c.databaseURL != "" {
+	if c.port != "8080" || c.databaseURL != "" || c.poolMax != defaultPoolMax {
 		t.Fatalf("defaults: %+v", c)
 	}
-	env := map[string]string{"PORT": " 9000 ", "DATABASE_URL": "postgres://db/app"}
+	env := map[string]string{"PORT": " 9000 ", "DATABASE_URL": "postgres://db/app", "DB_POOL_MAX": " 12 "}
 	c = loadConfig(func(k string) string { return env[k] })
-	if c.port != "9000" || c.databaseURL != "postgres://db/app" {
+	if c.port != "9000" || c.databaseURL != "postgres://db/app" || c.poolMax != 12 {
 		t.Fatalf("from env: %+v", c)
+	}
+	for _, bad := range []string{"0", "-3", "101", "lots", "2147483648"} {
+		c = loadConfig(func(k string) string {
+			if k == "DB_POOL_MAX" {
+				return bad
+			}
+			return ""
+		})
+		if c.poolMax != defaultPoolMax {
+			t.Fatalf("DB_POOL_MAX=%q should fall back to %d, got %d", bad, defaultPoolMax, c.poolMax)
+		}
 	}
 }
 
