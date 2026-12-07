@@ -102,8 +102,10 @@ func (s *Server) routes(m *http.ServeMux) {
 	})
 }
 
+const readyTimeout = 800 * time.Millisecond
+
 func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), readyTimeout)
 	defer cancel()
 	if err := s.store.Ping(ctx); err != nil {
 		log.Printf("readyz: database not reachable: %v", err)

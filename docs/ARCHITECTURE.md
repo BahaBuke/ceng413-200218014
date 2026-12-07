@@ -15,7 +15,7 @@ stored: every page computes test, requirement and sprint status from the latest 
 
 - Language / framework: Go 1.26, standard library `net/http` + `html/template`; one module, `github.com/jackc/pgx/v5`
 - Entry: `main.go` → `internal/web.New`; templates and static files are embedded
-- Listen port: `PORT`, default `8080` · probes `GET /healthz` (always 200), `GET /readyz` (200 when the database answers a ping)
+- Listen port: `PORT`, default `8080` · probes `GET /healthz` (always 200), `GET /readyz` (200 when the database answers a ping within 800 ms, under the 1 s probe timeout)
 - Image: `golang:1.26-alpine` build stage → `alpine:3.21`, `USER 65532`, `EXPOSE 8080`, `HEALTHCHECK /healthz`
 - Shutdown: `SIGTERM`/`SIGINT` → `http.Server.Shutdown` with 20 s grace, then the pool closes
 - Schema: `internal/store/pgstore/schema.sql`, applied at start under `pg_advisory_lock`, so several replicas can start together

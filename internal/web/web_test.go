@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"traceboard/internal/store"
 	"traceboard/internal/store/memstore"
@@ -114,6 +115,21 @@ func TestProbes(t *testing.T) {
 	if code := down.status(http.MethodGet, "/healthz", nil); code != http.StatusOK {
 		t.Fatalf("healthz must not depend on the database: %d", code)
 	}
+	slow := newClient(t, slowStore{memstore.New()})
+	start := time.Now()
+	if code := slow.status(http.MethodGet, "/readyz", nil); code != http.StatusServiceUnavailable {
+		t.Fatalf("readyz with a hanging database: %d", code)
+	}
+	if took := time.Since(start); took >= time.Second {
+		t.Fatalf("readyz must answer before the 1s probe timeout, took %s", took)
+	}
+}
+
+type slowStore struct{ store.Store }
+
+func (slowStore) Ping(ctx context.Context) error {
+	<-ctx.Done()
+	return ctx.Err()
 }
 
 type failingStore struct{ store.Store }
