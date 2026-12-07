@@ -1,38 +1,39 @@
 # Product
 
-> Team-owned product intent. Written in the vibe-coder's language.
-> Agents: record business rules the vibe-coder states in chat here (their words), and
+> Team-owned product intent. Written in English (the vibe-coder's choice).
+> Agents: record business rules the vibe-coder states in chat here, and
 > update the matching `docs/FEATURES.md` row in the same change-set.
 
 ## What this is
 
-**TraceBoard**: gereksinimleri, sprintleri ve testleri tek yerde takip eden bir web uygulaması
-(CENG413 dönem projesi). Yönetici proje ve epic'leri açar, iş analisti fonksiyonel
-gereksinimleri ve kabul kriterlerini yazar, QA analisti gereksinimlere bağlı test senaryolarını
-yazıp çalıştırır. Test sonucu girildiği anda gereksinimin ve sprintin durumu güncellenir.
+**TraceBoard** is a web application that tracks requirements, sprints and tests in one place
+(CENG413 term project). The manager opens projects and epics, the business analyst writes
+functional requirements with acceptance criteria, and the QA analyst writes and runs test cases
+linked to those requirements. As soon as a test result is entered, the status of the
+requirement and the sprint updates.
 
-İzlenebilirlik: epic → gereksinim → test senaryosu → adım → sonuç.
+Traceability: epic → requirement → test case → step → result.
 
 ## Who it is for
 
-- Yönetici / PM: proje, epic (öncelikli), sprint ve sprint kapsamı
-- İş analisti: fonksiyonel gereksinimler ve kabul kriterleri
-- QA analisti: test senaryoları, adımlar, test çalıştırma ve sonuç (gerekirse kanıt linki)
+- Manager / PM: projects, epics (with priority), sprints and sprint scope
+- Business analyst: functional requirements and acceptance criteria
+- QA analyst: test cases, steps, test runs and results (with an evidence link when needed)
 
 ## Rules (agreed with the vibe-coder)
 
-- **Durum kuralları (hocanın tablosu):** Bir adım başarısızsa test başarısız; bütün adımlar geçtiyse test geçti. Bir gereksinimin bütün testleri geçtiyse "verified", herhangi biri başarısızsa "failed", henüz çalışmamış test varsa (ya da hiç test yoksa) "waiting for tests".
-- **En son çalıştırma geçerli:** Bir testin durumu, o testin en son çalıştırmasından hesaplanır.
-- **Canlı durum:** QA bir sonuç girdiğinde gereksinim ve sprint panosu hemen değişir; pano 5 saniyede bir kendini yeniler.
-- **Geçmiş:** Her çalıştırma, adımların o anki halini saklar; sonradan adım değişse de geçmiş bozulmaz.
-- **Arşiv:** Arşivlenen proje listeden gizlenir ve salt okunur olur; geri açılabilir.
-- **Kapalı sprint:** Kapalı sprintin kapsamı değişmez; sprint tekrar açılabilir.
-- **Arayüz dili:** İngilizce.
-- **Teknik:** Uygulama durumsuz, veriler VibeHub'daki PostgreSQL'de. `DATABASE_URL` yoksa bellek içi demo modunda çalışır (veri kaybolur).
-- **Onay:** Commit, push, build ve deploy her seferinde vibe-coder'ın onayıyla yapılır.
+- **Status rules (from the course brief):** If any step fails, the test fails; if all steps pass, the test passes. A requirement is "verified" when all its tests pass, "failed" when any of them fails, and "waiting for tests" while a test has not run yet (or the requirement has no tests).
+- **Latest run counts:** A test's status comes from its most recent run.
+- **Live status:** When QA enters a result, the requirement and the sprint board change right away; the board refreshes itself every 5 seconds.
+- **History:** Every run keeps the steps as they were at that moment; editing steps later does not change past runs. History is kept forever and shown 50 runs per page.
+- **Archive:** An archived project is hidden from the list and becomes read-only; it can be reopened.
+- **Closed sprint:** The scope of a closed sprint cannot change; the sprint can be reopened.
+- **UI language:** English.
+- **Technical:** The app is stateless; data lives in PostgreSQL on VibeHub. Without `DATABASE_URL` it runs in in-memory demo mode (data is lost on restart).
+- **Approval:** Every commit, push, build and deploy needs the vibe-coder's approval.
 
 ## Out of scope (for now)
 
-- Giriş ve proje bazlı roller (isteğe bağlı özellik, zorunlu kısım bitince)
-- Dosya olarak kanıt yükleme (şimdilik kanıt bir link)
-- AI özellikleri (isteğe bağlı; kendi API anahtarıyla)
+- Sign-in and per-project roles (optional in the brief; not planned)
+- Uploading evidence files (evidence is a link for now)
+- AI features (optional)

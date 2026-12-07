@@ -43,7 +43,7 @@ find a map still holding `(fill)` placeholders), fill them **in the same change-
 - `docs/ARCHITECTURE.md` — stack snapshot, listen port, probes, env key names
   (from `vibehub_get_context` / `GET /api/v1/agent/context` when available —
   never invent values)
-- `PRODUCT.md` — business rules the vibe-coder stated in chat (their words, their language)
+- `PRODUCT.md` — business rules the vibe-coder stated in chat (in English)
 - `docs/DECISIONS.md` — any lasting tradeoff you made (auth approach, storage choice, …)
 
 This is part of finishing the feature, not extra documentation work.
@@ -75,7 +75,7 @@ on top of stale text. Keep maps thin; do not start parallel doc trees.
 | Content | Language |
 |---------|----------|
 | Agent maps (`AGENTS.md`, `docs/*` structure, column names) | English |
-| Product intent and business rules (`PRODUCT.md`, FEATURES summaries) | the vibe-coder's language |
+| Product intent and business rules (`PRODUCT.md`, FEATURES summaries) | English (the vibe-coder's choice) |
 
 ## Coding path
 

@@ -42,8 +42,8 @@
 ### 2026-12-05 — English UI, no login yet
 
 - **Context:** Course material is English; roles and login are optional in the brief.
-- **Decision:** English-only UI. No authentication until the required features are done; the executor's name is a free-text field remembered in a cookie.
-- **Consequences:** Anyone who can reach the service can edit. Public web stays off until login exists or the vibe-coder decides otherwise.
+- **Decision:** English-only UI. No authentication (optional in the brief); the executor's name is a free-text field remembered in a cookie. On 2026-12-07 the vibe-coder published the service on the web and chose not to add sign-in.
+- **Consequences:** Anyone who has the address can read and edit. Turn off Web traffic in VibeHub when the site should not be reachable.
 - **Status:** accepted
 
 ### 2026-12-05 — Scanner tools are installed at their latest version
