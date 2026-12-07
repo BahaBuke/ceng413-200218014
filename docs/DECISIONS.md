@@ -4,6 +4,13 @@
 > a storage model, a library over the platform default, or anything a later session
 > could undo by accident. Supersede old entries instead of stacking essays.
 
+### 2026-12-07 — Test run history is kept forever; schema changes stay additive
+
+- **Context:** `test_runs` and `run_steps` grow with every run (assessment finding D1). History is a feature (FR-24).
+- **Decision:** Keep every run; no retention job. Pages read only the latest run per test, run lists are capped and history is paged by 50. `schema.sql` is applied at every start under an advisory lock and only adds tables, columns and indexes (`IF NOT EXISTS`), so old and new versions can run side by side during a rolling update.
+- **Consequences:** Storage grows slowly (a run with five steps is about 1 KB). The first change that renames, drops or rewrites a column must switch to versioned migrations (VibeHub pack `app-database-migrations`) instead of editing `schema.sql`.
+- **Status:** accepted
+
 ### 2026-12-05 — Statuses are computed, not stored
 
 - **Context:** The brief asks for live status: a QA result must show on the requirement and the sprint at once.
