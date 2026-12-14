@@ -143,6 +143,18 @@ deploy and read logs only after my approval.
 - Chose which findings of VibeHub's "Assess my project" review to fix, and in what order.
 - Decided to publish the site without sign-in, because sign-in is optional in the brief and the platform has no SSO provider for this service.
 
+### What I changed in the AI's output
+
+| What the AI produced | What I changed or decided |
+|----------------------|---------------------------|
+| Code with explanatory comment lines | Asked for code without comment lines; explanations go to me directly |
+| The Okan showcase sample (Turkish by default, PCB look) | Replaced it with TraceBoard, the term project; UI in English only |
+| `PRODUCT.md` and feature summaries in Turkish | Had them rewritten in English |
+| A plan of seven fixes from the VibeHub assessment | Picked six and the order; skipped the optional seventh |
+| A proposal to add sign-in through the platform | Dropped it: sign-in is optional and the platform has no SSO; published the site without sign-in |
+| An AI use log that only listed what the AI did | Asked for this section and for my role to be described accurately |
+| Market listing copy | Reviewed the draft before it was saved |
+
 ### Sessions
 
 | Date | Work |

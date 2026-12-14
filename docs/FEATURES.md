@@ -5,8 +5,9 @@
 > `ssot` = the code path that is the source of truth (not a doc essay).
 > Everything in this file is English.
 
-The FR numbering follows the five blocks of the term project briefing. The official FR text was
-not available when this was written; check it against the course list and adjust the rows.
+The FR numbering follows the five blocks on slide 5 of the term project briefing (FR-01–04 project
+and epic, 05–08 requirements, 09–13 test cases, 14–17 sprint, 18–24 execution and live status).
+The course gives no separate FR text; checked against the slides on 2026-12-14.
 
 | id | status | summary | path | depends_on | conflicts_with | ssot |
 |----|--------|---------|------|------------|----------------|------|
