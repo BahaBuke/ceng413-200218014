@@ -47,7 +47,7 @@ docker build -t traceboard .
 docker run --rm -p 8080:8080 traceboard
 ```
 
-With Go 1.26:
+With Go 1.26.12 or newer:
 
 ```bash
 go run .
@@ -170,6 +170,7 @@ deploy and read logs only after my approval.
 | Cookie flags and redirect target (gosec G124, G710) | sast stage | Always-secure cookies, redirects only to fixed paths |
 | Vulnerable `golang.org/x/text` (GO-2026-6629) | `govulncheck` (deps stage) | Upgraded to v0.41.0; the module checksums were produced on my computer with Docker, not typed in by the AI |
 | Possible integer overflow when reading `DB_POOL_MAX` (gosec G109) | GitHub Actions turned red | Parse the value as a 32-bit integer |
+| Go 1.26.11 standard library vulnerabilities GO-2026-7052, -7039, -7037, published after the release | `govulncheck` on GitHub Actions | Go pinned to 1.26.12 in the Dockerfile and CI |
 | Every page loaded all test runs (memory grows with history) | VibeHub assessment | Load only the latest run per test; page the history |
 | `/readyz` waited 2 s while the platform probe gives up after 1 s | VibeHub assessment | 800 ms timeout |
 | Unwanted session link in a commit message | Review of the commit history | History rewritten without it |
